@@ -64,9 +64,10 @@ extern bool cascadeSensorBlocked;   // true while the sensor is ignored because 
 // ---- Winch limits: stop the string from unravelling ----
 // The distance sensor rides on the stage, so if the stage gets stuck the sensor can't tell
 // that the winch is still letting out string. These limits use the winch motors' own encoders.
-// Winch position = degrees the winch has turned UP from the bottom. It's set to 0 automatically
-// every time the distance sensor sees the lift ARRIVE at the bottom (CASCADE_MIN_HEIGHT_INCHES).
-// The limits only work after that has happened once (normally right at startup).
+// Winch position = degrees the winch has turned UP from the bottom. It's set to 0 ONCE, the first
+// time the lift is resting at the bottom (CASCADE_MIN_HEIGHT_INCHES) - normally right at startup,
+// so START THE PROGRAM WITH THE LIFT DOWN. It's never re-zeroed after that.
+// The limits are off until that has happened.
 //
 // HARD CODE THESE:
 //   1. In driver control, press X, lower the lift fully, then raise it to the top with R1.

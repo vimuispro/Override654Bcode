@@ -25,7 +25,6 @@ const char* liftStopReason = "-";
 bool cascadeSensorBlocked = false;
 bool cascadeWinchZeroed = false;
 bool cascadeAtWinchLimit = false;
-static bool liftWasAtBottom = false;   // for zeroing the winch when the lift ARRIVES at the bottom
 
 // ---- Jump filter for the cascade distance sensor ----
 // When the robot lines up with a goal, the sensor can see the goal instead of the lift and
@@ -81,17 +80,15 @@ double getCascadeHeight() {
     // so during an auton the screen stayed stuck at 0.
     cascadeVal = height;
 
-    // Zero the winch when the lift ARRIVES at the bottom. Only on arrival, not while it sits
-    // there: otherwise holding "down" at the bottom would keep moving the zero and the
-    // unwind limit would never trigger.
-    if (height <= CASCADE_MIN_HEIGHT_INCHES + 0.3) {
-        if (!liftWasAtBottom) {
+    // Zero the winch ONCE: the first time the lift is resting at the bottom (normally right at
+    // startup). Never again after that. The motor encoders count exactly, so the zero doesn't
+    // need refreshing, and re-zeroing on the way down set it early (higher) each time.
+    if (!cascadeWinchZeroed && height <= CASCADE_MIN_HEIGHT_INCHES + 0.3) {
+        const double vel = cascadeMotors.get_actual_velocity();
+        if (vel != PROS_ERR_F && std::fabs(vel) < 5) {   // lift not moving
             cascadeMotors.tare_position_all();
             cascadeWinchZeroed = true;
         }
-        liftWasAtBottom = true;
-    } else if (height > CASCADE_MIN_HEIGHT_INCHES + 1.0) {
-        liftWasAtBottom = false;   // clearly left the bottom (1" so sensor noise doesn't count)
     }
     return height;
 }
