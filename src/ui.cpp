@@ -236,9 +236,9 @@ void uiUpdate() {
     lv_label_set_text(coordLabel, buf);
     snprintf(buf, sizeof(buf), "Cascade: %.1f in", getCascadeHeight()); // read the sensor live
     lv_label_set_text(cascadeLabel, buf);
-    snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d  slack: %.0f%s",
+    snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d  slack: %.0f (max %.0f)%s",
              liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads,
-             cascadeSlackDeg, cascadeSlackLimited ? " LIMIT" : "");
+             cascadeSlackDeg, cascadeSlackMaxDeg, cascadeSlackLimited ? " LIMIT" : "");
     lv_label_set_text(liftDebugLabel, buf);
     char history[LIFT_HISTORY_SIZE * 52];
     history[0] = '\0';
