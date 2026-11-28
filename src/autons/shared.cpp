@@ -250,11 +250,11 @@ void Autons::rightSideOpening() {
 
     pushFor(80, 80, 500);  // square up on the goal
 
-    liftTo(0);
+    liftTo(3);
     openClaw();
 
     chassis->setPose(-47, -18.6, chassis->getPose().theta);
-
+    liftTo(0, 2000, false);
     chassis->moveToPoint(-47, 0, 900, { .forwards = false, .maxSpeed = 100}, false);
     // fast approach, then exit 20" out and finish slowly
     // (earlyExitRange does nothing without minSpeed, so before this the move just ran out its 500ms timeout)
@@ -264,9 +264,10 @@ void Autons::rightSideOpening() {
     closeClaw();
 
     chassis->moveToPoint(-25, -25, 1000, {.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 1}, true);
-    liftTo(7.0);
+    liftTo(7);
     chassis->moveToPoint(-41.2, -23.8, 2000, {.minSpeed = 80}, false);
-
+    /*
+    waitUntilLiftDone();
     // swing into the goal while the lift comes down. Before, the swing ran for however long
     // the lift took and was never stopped. TUNE the 300ms on the robot.
     liftTo(4.33, 2000, false);
@@ -293,7 +294,7 @@ void Autons::rightSideOpening() {
     pushFor(127, 10, 1000);
     waitUntilLiftDone();
     openClaw();
-    
+    */
 }
 
 // ========================================================================

@@ -48,7 +48,7 @@ extern pros::MotorGroup cascadeMotors;
 extern pros::adi::DigitalOut clawLift; // piston that moves the claw up/down
 
 constexpr double CASCADE_MAX_HEIGHT_INCHES = 36.0; // measured top of the lift
-constexpr double CASCADE_MIN_HEIGHT_INCHES = 1.5;  // lowest the lift can go; liftTo(0) goes here
+constexpr double CASCADE_MIN_HEIGHT_INCHES = 2.1;  // lowest the lift can go; liftTo(0) goes here
 // Lift height = sensor reading (inches) - CASCADE_ZERO_INCHES. It's a fixed number, so the lift
 // is never re-zeroed at startup or with X. With 0, the height is just the sensor reading.
 // To make the bottom read 0: lower the lift fully, read "raw: ___ mm" on the brain screen,

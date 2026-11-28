@@ -78,7 +78,7 @@ void  autonomous() {
             break;
 
         default:
-            autons.auton1(); // fallback
+            autons.skillsAuton(); // fallback
             break;
     }
 }

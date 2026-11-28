@@ -4,11 +4,44 @@
 void Autons::skillsAuton() {
 
 rightSideOpening();  // same start as auton2 (shared.cpp)
-pushFor(127, -10, 800);
-pushFor(127, 127, 200);
-chassis->setPose(-47, -28, chassis->getPose().theta); //set new pose
 
+//matchload 1st pin+cup
+liftTo(0, 2000, false);
+chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
+chassis->turnToHeading(0, 1000, {}, false);
+distanceReset();  // fix X and/or Y from the distance sensors, if possible
+chassis->turnToHeading(270, 1000, {}, false);
+chassis->moveToPoint(-66, -59, 1000, {.maxSpeed = 100}, false);
+closeClaw();
 
+//score 1st pin+cup
+chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
+chassis->turnToHeading(0, 1000, {}, false);
+liftTo(23, 5000, false); 
+distanceReset();
+chassis->moveToPoint(-47, -25, 2000, {.maxSpeed = 70}, false);
+liftTo(10, 5000, false); 
+openClaw();
+//liftTo(0, 5000, false); 
+//matchload 2nd pin+cup
+
+//score 2nd pin+cup
+
+//matchload pin
+
+//score pin
+
+//matchload 3rd pin+cup
+
+//score 3rd pin+cup
+
+//matchload 4th pin+cup
+
+//score 4th pin+cup
+
+//matchload 5th pin+cup
+
+//score 5th pin+cup
 }
 
 
