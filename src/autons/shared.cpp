@@ -28,7 +28,7 @@ static const double LIFT_UP_EARLY_STOP = 0.0;  // inches before the target to cu
 // TUNE: if it still stops short going down, raise LIFT_MIN_SPEED_DOWN; if it goes past, lower it.
 static const double LIFT_KP_DOWN        = 10.0;  // speed per inch left, going down
 static const double LIFT_MIN_SPEED_DOWN = 70;
-// liftTo(0) (or anything at/below CASCADE_MIN_HEIGHT_INCHES) means "all the way down": it uses
+// liftTo(0) (or anything at/below CASCADE_MIN_HEIGHT_INCHES, 1.5") means "all the way down": it uses
 // this power the whole way and ends when the lift hits the bottom (stops moving).
 // TUNE: lower it (e.g. 100) if it slams into the bottom too hard.
 static const double LIFT_BOTTOM_SPEED   = 127;
@@ -53,8 +53,9 @@ double Autons::liftHeight() {
 
 
 void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
-    // clamp the target between the bottom and the top
-    if (height < 0) height = 0;
+    // clamp the target between the bottom and the top.
+    // Anything below CASCADE_MIN_HEIGHT_INCHES (e.g. liftTo(0)) goes to the lowest point, 1.5".
+    if (height < CASCADE_MIN_HEIGHT_INCHES) height = CASCADE_MIN_HEIGHT_INCHES;
     if (height > LIFT_MAX) height = LIFT_MAX;
     if (maxSpeed < 0) maxSpeed = 0;
     if (maxSpeed > 127) maxSpeed = 127;
@@ -83,7 +84,9 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     const bool goingUp = liftGoingUp;
                     const bool targetReached = goingUp
                         ? height >= liftTarget - LIFT_TOLERANCE - LIFT_UP_EARLY_STOP
-                        : height <= liftTarget + LIFT_TOLERANCE;
+                        : height <= liftTarget + (liftTarget <= CASCADE_MIN_HEIGHT_INCHES
+                                                      ? 0.2              // bottom: get right down to 1.5"
+                                                      : LIFT_TOLERANCE);
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
                         cascadeMotors.brake();   // hold mode keeps it at this height
