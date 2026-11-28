@@ -64,6 +64,18 @@ constexpr int LIFT_HISTORY_SIZE = 4;
 extern char liftHistory[LIFT_HISTORY_SIZE][48];
 void recordLiftMove(double target, double endHeight, const char* reason, int badReads);
 
+// ---- Slack guard: stop the winch letting out string the stage isn't using ----
+// If the stage stops (at the bottom, or stuck after scoring) but the winch keeps lowering, the
+// string just goes slack. This counts how far the winch has unwound SINCE THE STAGE LAST MOVED
+// (motor encoder degrees) and refuses to go further than CASCADE_MAX_SLACK_DEG. No zero point,
+// so nothing can drift. Any upward command resets the count.
+// TUNE: if it stops lowering before the bottom, raise it; if there's still slack, lower it.
+constexpr double CASCADE_MAX_SLACK_DEG = 90;
+extern bool cascadeSlackLimited;   // true while the guard is refusing to lower
+extern double cascadeSlackDeg;     // current slack, motor degrees (shown on the screen)
+// Use instead of cascadeMotors.move(). Positive = down, negative = up (same as before).
+void moveCascade(int power);
+
 
 
 // drivetrain + chassis
