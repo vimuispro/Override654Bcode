@@ -54,6 +54,7 @@ double getCascadeHeight() {
 
 bool cascadeSlackLimited = false;
 double cascadeSlackDeg = 0;
+double cascadeSlackMaxDeg = 0;
 static double slackRefHeight = -1;   // stage height when we last saw it move
 static double slackRefDeg    = 0;    // winch position at that moment
 
@@ -71,9 +72,11 @@ void moveCascade(int power) {
         slackRefHeight = height;
         slackRefDeg = deg;
     }
+    if (power < 0) cascadeSlackMaxDeg = 0;   // new trip down starts fresh
     double slack = deg - slackRefDeg;          // degrees unwound since the stage last moved
     if (slack < 0) slack = 0;
     cascadeSlackDeg = slack;
+    if (slack > cascadeSlackMaxDeg) cascadeSlackMaxDeg = slack;
     cascadeSlackLimited = power > 0 && slack >= CASCADE_MAX_SLACK_DEG;
     if (cascadeSlackLimited) {
         cascadeMotors.brake();
