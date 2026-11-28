@@ -46,6 +46,11 @@ static bool liftTaskStarted = false;
 static double liftLastHeight = 0;
 static std::uint32_t liftLastMoveTime = 0;
 static bool liftGoingUp = false;   // direction is picked once when liftTo() starts
+// The lift task and liftTo() run at the same time. This makes them take turns, so the task
+// never works with a half-set-up move. (Without it, a move that was still running could
+// finish AFTER the next liftTo() started and switch the new move off - the lift then only
+// moved a tiny bit unless you used waitUntilLiftDone() first.)
+static pros::Mutex liftMutex;
 
 double Autons::liftHeight() {
     return getCascadeHeight();
@@ -65,6 +70,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
         liftTaskStarted = true;
         pros::Task liftTask([] {
             while (true) {
+                liftMutex.take();
                 if (liftActive) {
                     const double height = getCascadeHeight();
                     const double error = liftTarget - height;
@@ -87,6 +93,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                                                       : LIFT_TOLERANCE);
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
+                        recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
                         cascadeMotors.brake();   // hold mode keeps it at this height
                         liftActive = false;
                     } else {
@@ -106,11 +113,17 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         cascadeMotors.move(goingUp ? -speed : speed);
                     }
                 }
+                liftMutex.give();
                 pros::delay(10);
             }
         });
     }
 
+    liftMutex.take();   // set up the whole move before the lift task looks at it
+    if (liftActive) {
+        // the previous move hadn't finished yet: this one replaces it
+        recordLiftMove(liftTarget, getCascadeHeight(), "replaced", cascadeBadReads);
+    }
     liftTarget = height;
     liftMaxSpeed = maxSpeed;
     cascadeBadReads = 0;
@@ -120,15 +133,18 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
     liftLastHeight = getCascadeHeight();
     liftLastMoveTime = pros::millis();   // give it LIFT_STALL_MS to start moving
     liftActive = true;
+    liftMutex.give();
 
     if (wait) waitUntilLiftDone();
 }
 
 void Autons::stopLift() {
+    liftMutex.take();
     if (liftActive) {
         liftActive = false;
         cascadeMotors.brake();
     }
+    liftMutex.give();
 }
 
 void Autons::waitUntilLiftDone() {

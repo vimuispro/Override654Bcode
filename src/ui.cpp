@@ -22,6 +22,7 @@ static lv_obj_t* testBtn;
 static lv_obj_t* coordLabel;
 static lv_obj_t* cascadeLabel;
 static lv_obj_t* liftDebugLabel;
+static lv_obj_t* liftHistoryLabel;
 
 // Styles
 static lv_style_t selectedStyle;
@@ -63,6 +64,9 @@ void buildHomeScreen() {
     liftDebugLabel = lv_label_create(homeScreen);
     lv_label_set_text(liftDebugLabel, "Lift: -");
     lv_obj_set_pos(liftDebugLabel, 10, 50);
+    liftHistoryLabel = lv_label_create(homeScreen);   // last lift moves, newest on top
+    lv_label_set_text(liftHistoryLabel, "");
+    lv_obj_set_pos(liftHistoryLabel, 10, 75);
 
 }
 
@@ -235,6 +239,14 @@ void uiUpdate() {
     snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d",
              liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads);
     lv_label_set_text(liftDebugLabel, buf);
+    char history[LIFT_HISTORY_SIZE * 52];
+    history[0] = '\0';
+    for (int i = 0; i < LIFT_HISTORY_SIZE; ++i) {
+        if (liftHistory[i][0] == '\0') break;
+        std::strcat(history, liftHistory[i]);
+        std::strcat(history, "\n");
+    }
+    lv_label_set_text(liftHistoryLabel, history);
     pros::delay(50);
 
 }
