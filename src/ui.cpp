@@ -4,7 +4,6 @@
 #include "config.h"
 #include <cstring>
 #include <cstdio>
-#include <vector>
 
 // Screens
 static lv_obj_t* homeScreen;
@@ -23,7 +22,6 @@ static lv_obj_t* testBtn;
 static lv_obj_t* coordLabel;
 static lv_obj_t* cascadeLabel;
 static lv_obj_t* liftDebugLabel;
-static lv_obj_t* winchMotorLabel;
 
 // Styles
 static lv_style_t selectedStyle;
@@ -65,9 +63,6 @@ void buildHomeScreen() {
     liftDebugLabel = lv_label_create(homeScreen);
     lv_label_set_text(liftDebugLabel, "Lift: -");
     lv_obj_set_pos(liftDebugLabel, 10, 50);
-    winchMotorLabel = lv_label_create(homeScreen);
-    lv_label_set_text(winchMotorLabel, "Winch motors: -");
-    lv_obj_set_pos(winchMotorLabel, 10, 70);
 
 }
 
@@ -237,19 +232,9 @@ void uiUpdate() {
     lv_label_set_text(coordLabel, buf);
     snprintf(buf, sizeof(buf), "Cascade: %.1f in", getCascadeHeight()); // read the sensor live
     lv_label_set_text(cascadeLabel, buf);
-    snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d  winch: %.0f%s%s",
-             liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads,
-             getWinchDegrees(), cascadeWinchZeroed ? "" : " (not zeroed)",
-             cascadeSensorBlocked ? "  BLOCKED" : "");
+    snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d",
+             liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads);
     lv_label_set_text(liftDebugLabel, buf);
-    // each winch motor's own encoder position (deg), in the order of cascadeMotors({-14, 21, -13})
-    const std::vector<double> winchPos = cascadeMotors.get_position_all();
-    snprintf(buf, sizeof(buf), "Winch motors (deg): 14: %.0f  21: %.0f  13: %.0f%s",
-             winchPos.size() > 0 ? winchPos[0] : 0.0,
-             winchPos.size() > 1 ? winchPos[1] : 0.0,
-             winchPos.size() > 2 ? winchPos[2] : 0.0,
-             cascadeAtWinchLimit ? "  LIMIT" : "");
-    lv_label_set_text(winchMotorLabel, buf);
     pros::delay(50);
 
 }

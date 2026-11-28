@@ -59,30 +59,7 @@ double getCascadeHeight();
 extern std::int32_t cascadeRawMm;   // last raw distance sensor reading, in mm
 extern int cascadeBadReads;         // bad sensor readings since the last liftTo()
 extern const char* liftStopReason;  // why the last liftTo() ended
-extern bool cascadeSensorBlocked;   // true while the sensor is ignored because it jumped (sees the goal)
 
-// ---- Winch limits: stop the string from unravelling ----
-// The distance sensor rides on the stage, so if the stage gets stuck the sensor can't tell
-// that the winch is still letting out string. These limits use the winch motors' own encoders.
-// Winch position = degrees the winch has turned UP from the bottom. It's set to 0 ONCE, the first
-// time the lift is resting at the bottom (CASCADE_MIN_HEIGHT_INCHES) - normally right at startup,
-// so START THE PROGRAM WITH THE LIFT DOWN. It's never re-zeroed after that.
-// The limits are off until that has happened.
-//
-// HARD CODE THESE:
-//   1. In driver control, press X, lower the lift fully, then raise it to the top with R1.
-//   2. Read "winch: ___" on the brain screen. Put that number in CASCADE_WINCH_TOP_DEG.
-//   If "winch" goes NEGATIVE while lifting, set CASCADE_WINCH_SIGN to -1 first.
-constexpr double CASCADE_WINCH_TOP_DEG   = 0;   // TUNE: winch degrees bottom -> top. 0 = no top limit yet
-constexpr double CASCADE_WINCH_SLACK_DEG = 60;  // TUNE: how far past the zero it may unwind (zero is set a
-                                                // little above the very bottom, so keep some room)
-constexpr double CASCADE_WINCH_SIGN      = 1;   // flip to -1 if "winch" counts the wrong way
-extern bool cascadeWinchZeroed;     // true once the winch has been zeroed at the bottom
-extern bool cascadeAtWinchLimit;    // true while moveCascade() is refusing to move
-double getWinchDegrees();           // degrees up from the bottom
-// Use this instead of cascadeMotors.move(). Negative = up, positive = down (same as before).
-// Refuses to unwind past the bottom (+ slack) or wind past the top.
-void moveCascade(int power);
 
 
 // drivetrain + chassis
