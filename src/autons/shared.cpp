@@ -87,6 +87,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                                                       : LIFT_TOLERANCE);
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
+                        recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
                         cascadeMotors.brake();   // hold mode keeps it at this height
                         liftActive = false;
                     } else {
@@ -111,6 +112,10 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
         });
     }
 
+    if (liftActive) {
+        // the previous move hadn't finished yet: this one replaces it
+        recordLiftMove(liftTarget, getCascadeHeight(), "replaced", cascadeBadReads);
+    }
     liftTarget = height;
     liftMaxSpeed = maxSpeed;
     cascadeBadReads = 0;

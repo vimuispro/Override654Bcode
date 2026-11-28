@@ -1,5 +1,6 @@
 #include "config.h"
 #include <cmath>
+#include <cstdio>
 
 // controller
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
@@ -22,6 +23,15 @@ bool isBlueTeam = true;
 std::int32_t cascadeRawMm = 0;
 int cascadeBadReads = 0;
 const char* liftStopReason = "-";
+char liftHistory[LIFT_HISTORY_SIZE][48] = {};
+
+void recordLiftMove(double target, double endHeight, const char* reason, int badReads) {
+    for (int i = LIFT_HISTORY_SIZE - 1; i > 0; --i) {
+        std::snprintf(liftHistory[i], sizeof(liftHistory[i]), "%s", liftHistory[i - 1]);
+    }
+    std::snprintf(liftHistory[0], sizeof(liftHistory[0]), "%.1f -> %.1f  %s  bad %d",
+                  target, endHeight, reason, badReads);
+}
 
 double getCascadeHeight() {
     const std::int32_t readingMm = cascadeDistance.get();
