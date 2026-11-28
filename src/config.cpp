@@ -23,6 +23,9 @@ std::int32_t cascadeRawMm = 0;
 int cascadeBadReads = 0;
 const char* liftStopReason = "-";
 bool cascadeSensorBlocked = false;
+bool cascadeWinchZeroed = false;
+bool cascadeAtWinchLimit = false;
+static bool liftWasAtBottom = false;   // for zeroing the winch when the lift ARRIVES at the bottom
 
 // ---- Jump filter for the cascade distance sensor ----
 // When the robot lines up with a goal, the sensor can see the goal instead of the lift and
@@ -77,7 +80,42 @@ double getCascadeHeight() {
     // keep the value shown on the screen fresh. Before, only driver control updated it,
     // so during an auton the screen stayed stuck at 0.
     cascadeVal = height;
+
+    // Zero the winch when the lift ARRIVES at the bottom. Only on arrival, not while it sits
+    // there: otherwise holding "down" at the bottom would keep moving the zero and the
+    // unwind limit would never trigger.
+    if (height <= CASCADE_MIN_HEIGHT_INCHES + 0.3) {
+        if (!liftWasAtBottom) {
+            cascadeMotors.tare_position_all();
+            cascadeWinchZeroed = true;
+        }
+        liftWasAtBottom = true;
+    } else if (height > CASCADE_MIN_HEIGHT_INCHES + 1.0) {
+        liftWasAtBottom = false;   // clearly left the bottom (1" so sensor noise doesn't count)
+    }
     return height;
+}
+
+double getWinchDegrees() {
+    const double pos = cascadeMotors.get_position();
+    if (pos == PROS_ERR_F) return 0;
+    // positive motor power lowers the lift, so "up" is the negative direction
+    return -CASCADE_WINCH_SIGN * pos;
+}
+
+void moveCascade(int power) {
+    bool limited = false;
+    if (cascadeWinchZeroed && cascadeMotors.get_position() != PROS_ERR_F) {
+        const double up = getWinchDegrees();
+        if (power > 0 && up <= -CASCADE_WINCH_SLACK_DEG) limited = true;   // would unravel the string
+        if (power < 0 && CASCADE_WINCH_TOP_DEG > 0 && up >= CASCADE_WINCH_TOP_DEG) limited = true; // past the top
+    }
+    cascadeAtWinchLimit = limited;
+    if (limited) {
+        cascadeMotors.brake();
+        return;
+    }
+    cascadeMotors.move(power);
 }
 
 

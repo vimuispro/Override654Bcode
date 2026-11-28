@@ -86,21 +86,29 @@ void DriverControl::update() {
         cascadeMacroRunning = cascadeVal > CASCADE_MIN_HEIGHT_INCHES;
     }
 
+    // R1/R2 cancel the lowering macro so the driver always gets the lift back
+    if (cascadeMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
+                                controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
+        cascadeMacroRunning = false;
+    }
+
     if (cascadeMacroRunning) {
         if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
-            cascadeMotors.move(127);
+            moveCascade(127);
+            // stage stuck: the winch hit its unwind limit, so stop instead of waiting forever
+            if (cascadeAtWinchLimit) cascadeMacroRunning = false;
         } else {
             cascadeMacroRunning = false;
-            cascadeMotors.move(0);
+            moveCascade(0);
         }
     } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2) &&
         (!cascadeLimiterEnabled || cascadeVal > CASCADE_MIN_HEIGHT_INCHES)) {
-        cascadeMotors.move(127);
+        moveCascade(127);
     } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) &&
         (!cascadeLimiterEnabled || cascadeVal < CASCADE_MAX_HEIGHT_INCHES)) {
-        cascadeMotors.move(-127);
+        moveCascade(-127);
     } else {
-        cascadeMotors.move(0);
+        moveCascade(0);
     }
   
 
@@ -120,10 +128,10 @@ void DriverControl::update() {
             const std::uint32_t moveUntil = pros::millis() + 500;
             while (pros::millis() < moveUntil &&
                    getCascadeHeight() < CASCADE_MIN_HEIGHT_INCHES) {
-                cascadeMotors.move(-90);
+                moveCascade(-90);
                 pros::delay(50);
             }
-            cascadeMotors.move(0);
+            moveCascade(0);
         } else {
             autons.startOpeningClaw();
         }

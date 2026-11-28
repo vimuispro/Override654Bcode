@@ -105,7 +105,11 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                             if (speed < minSpeed) speed = minSpeed;
                         }
                         // negative motor power raises the lift (same as R1 in driver control)
-                        cascadeMotors.move(goingUp ? -speed : speed);
+                        moveCascade(static_cast<int>(goingUp ? -speed : speed));
+                        if (cascadeAtWinchLimit) {   // winch refused: stage stuck or past the top
+                            liftStopReason = "winch limit";
+                            liftActive = false;
+                        }
                     }
                 }
                 pros::delay(10);
