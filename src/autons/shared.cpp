@@ -74,8 +74,6 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         liftLastHeight = height;
                         liftLastMoveTime = pros::millis();
                     }
-                    // while the sensor is blocked the height is frozen, so don't call that a stall
-                    if (cascadeSensorBlocked) liftLastMoveTime = pros::millis();
                     const bool stalled = pros::millis() - liftLastMoveTime > LIFT_STALL_MS;
 
                     // done when: close enough, stuck (hard stop / too heavy), or out of time
@@ -105,11 +103,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                             if (speed < minSpeed) speed = minSpeed;
                         }
                         // negative motor power raises the lift (same as R1 in driver control)
-                        moveCascade(static_cast<int>(goingUp ? -speed : speed));
-                        if (cascadeAtWinchLimit) {   // winch refused: stage stuck or past the top
-                            liftStopReason = "winch limit";
-                            liftActive = false;
-                        }
+                        cascadeMotors.move(goingUp ? -speed : speed);
                     }
                 }
                 pros::delay(10);

@@ -22,22 +22,6 @@ bool isBlueTeam = true;
 std::int32_t cascadeRawMm = 0;
 int cascadeBadReads = 0;
 const char* liftStopReason = "-";
-bool cascadeSensorBlocked = false;
-bool cascadeWinchZeroed = false;
-bool cascadeAtWinchLimit = false;
-
-// ---- Jump filter for the cascade distance sensor ----
-// When the robot lines up with a goal, the sensor can see the goal instead of the lift and
-// the reading jumps 6-7" in ONE reading. The lift can't really do that: even when it gets stuck
-// and then falls, it moves at most ~2-2.5" between readings, so a fall shows up as several
-// smaller steps and is always trusted. Only a single step bigger than SENSOR_JUMP_INCHES is
-// treated as "seeing something else"; the last good height is kept until the reading comes
-// back (another big jump, or back near the last good value).
-static const double        SENSOR_JUMP_INCHES     = 4.5;   // TUNE: must stay above a real fall step, below the goal jump
-static const std::uint32_t SENSOR_BLOCKED_MAX_MS  = 3000;  // safety: trust the sensor again after this long
-static double        lastRawInches      = -1;  // previous reading (good or not)
-static double        lastTrustedInches  = -1;  // last reading we believed
-static std::uint32_t blockedSince       = 0;
 
 double getCascadeHeight() {
     const std::int32_t readingMm = cascadeDistance.get();
@@ -48,71 +32,13 @@ double getCascadeHeight() {
     }
 
     const double readingInches = static_cast<double>(readingMm) / 25.4;
-
-    // jump filter (see SENSOR_JUMP_INCHES above)
-    if (lastRawInches < 0) {
-        lastRawInches = readingInches;
-        lastTrustedInches = readingInches;
-    }
-    const bool bigJump = std::fabs(readingInches - lastRawInches) > SENSOR_JUMP_INCHES;
-    lastRawInches = readingInches;
-    if (!cascadeSensorBlocked) {
-        if (bigJump) {
-            cascadeSensorBlocked = true;   // probably seeing the goal: keep the last good height
-            blockedSince = pros::millis();
-            return cascadeVal;
-        }
-    } else {
-        const bool backNearTrusted = std::fabs(readingInches - lastTrustedInches) <= SENSOR_JUMP_INCHES;
-        const bool blockedTooLong  = pros::millis() - blockedSince > SENSOR_BLOCKED_MAX_MS;
-        if (bigJump || backNearTrusted || blockedTooLong) {
-            cascadeSensorBlocked = false;  // goal is out of view again
-        } else {
-            return cascadeVal;
-        }
-    }
-    lastTrustedInches = readingInches;
-
     double height = std::fabs(readingInches - CASCADE_ZERO_INCHES);
     if (height < 0.0) height = 0.0;
     if (height > CASCADE_MAX_HEIGHT_INCHES) height = CASCADE_MAX_HEIGHT_INCHES;
     // keep the value shown on the screen fresh. Before, only driver control updated it,
     // so during an auton the screen stayed stuck at 0.
     cascadeVal = height;
-
-    // Zero the winch ONCE: the first time the lift is resting at the bottom (normally right at
-    // startup). Never again after that. The motor encoders count exactly, so the zero doesn't
-    // need refreshing, and re-zeroing on the way down set it early (higher) each time.
-    if (!cascadeWinchZeroed && height <= CASCADE_MIN_HEIGHT_INCHES + 0.3) {
-        const double vel = cascadeMotors.get_actual_velocity();
-        if (vel != PROS_ERR_F && std::fabs(vel) < 5) {   // lift not moving
-            cascadeMotors.tare_position_all();
-            cascadeWinchZeroed = true;
-        }
-    }
     return height;
-}
-
-double getWinchDegrees() {
-    const double pos = cascadeMotors.get_position();
-    if (pos == PROS_ERR_F) return 0;
-    // positive motor power lowers the lift, so "up" is the negative direction
-    return -CASCADE_WINCH_SIGN * pos;
-}
-
-void moveCascade(int power) {
-    bool limited = false;
-    if (cascadeWinchZeroed && cascadeMotors.get_position() != PROS_ERR_F) {
-        const double up = getWinchDegrees();
-        if (power > 0 && up <= -CASCADE_WINCH_SLACK_DEG) limited = true;   // would unravel the string
-        if (power < 0 && CASCADE_WINCH_TOP_DEG > 0 && up >= CASCADE_WINCH_TOP_DEG) limited = true; // past the top
-    }
-    cascadeAtWinchLimit = limited;
-    if (limited) {
-        cascadeMotors.brake();
-        return;
-    }
-    cascadeMotors.move(power);
 }
 
 
