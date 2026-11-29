@@ -94,20 +94,19 @@ void DriverControl::update() {
 
     if (cascadeMacroRunning) {
         if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
-            moveCascade(127);
-            if (cascadeSlackLimited) cascadeMacroRunning = false;   // stage stopped: done
+            cascadeMotors.move(127);
         } else {
             cascadeMacroRunning = false;
-            moveCascade(0);
+            cascadeMotors.move(0);
         }
     } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2) &&
         (!cascadeLimiterEnabled || cascadeVal > CASCADE_MIN_HEIGHT_INCHES)) {
-        moveCascade(127);
+        cascadeMotors.move(127);
     } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) &&
         (!cascadeLimiterEnabled || cascadeVal < CASCADE_MAX_HEIGHT_INCHES)) {
-        moveCascade(-127);
+        cascadeMotors.move(-127);
     } else {
-        moveCascade(0);
+        cascadeMotors.move(0);
     }
   
 
