@@ -13,6 +13,7 @@ rightSideOpening();  // same start as auton2 (shared.cpp)
 //matchload 1st pin+cup
 liftTo(0, 2000, false);
 chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
+liftTo(0, 2000, false);  // again: the first one can end early if the stage was still resting on the goal
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {}, false);
@@ -35,6 +36,7 @@ pushFor(-127, -127, 200);
 //matchload 2nd pin+cup
 liftTo(0, 2000, false);
 chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
+liftTo(0, 2000, false);  // again: the first one can end early if the stage was still resting on the goal
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {}, false);
