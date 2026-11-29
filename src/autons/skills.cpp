@@ -7,26 +7,43 @@ rightSideOpening();  // same start as auton2 (shared.cpp)
 
 //matchload 1st pin+cup
 liftTo(0, 2000, false);
-chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
+chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset();  // fix X and/or Y from the distance sensors, if possible
 chassis->turnToHeading(270, 1000, {}, false);
-chassis->moveToPoint(-66, -59, 1000, {.maxSpeed = 100}, false);
-closeClaw();
+chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 60}, false);
+closeClaw(100);
 
 //score 1st pin+cup
 chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(0, 1000, {}, false);
 liftTo(23, 5000, false); 
+chassis->turnToHeading(0, 1000, {}, false);
 distanceReset();
-chassis->moveToPoint(-47, -25, 2000, {.maxSpeed = 70}, false);
+chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 70}, false);
 liftTo(10, 5000, false); 
 openClaw();
-//liftTo(0, 5000, false); 
+pushFor(-127, -127, 100);
+
+
 //matchload 2nd pin+cup
-
+liftTo(0, 2000, false);
+chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
+chassis->turnToHeading(0, 1000, {}, false);
+distanceReset();  // fix X and/or Y from the distance sensors, if possible
+chassis->turnToHeading(270, 1000, {}, false);
+chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 60}, false);
+closeClaw(100);
 //score 2nd pin+cup
-
+chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
+liftTo(30, 5000, false); 
+chassis->turnToHeading(0, 1000, {}, false);
+distanceReset();
+chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 70}, false);
+liftTo(17, 5000, false); 
+openClaw();
+pushFor(-127, -127, 100);
 //matchload pin
 
 //score pin
