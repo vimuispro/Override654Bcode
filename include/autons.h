@@ -36,7 +36,8 @@ public:
     // Call when the robot is STOPPED and a sensor faces a field wall. Each sensor that
     // can see a wall straight on fixes X or Y (whichever that wall gives). Heading is not changed.
     // Returns how many sensors were used (0, 1 or 2).
-    int distanceReset();
+    // useLeft / useBack = false skips that sensor (e.g. when it would see a game element).
+    int distanceReset(bool useLeft = true, bool useBack = true);
 
     // ---- Routines ----
     void testAuton();

@@ -363,17 +363,17 @@ static bool distanceFix(pros::Distance& sensor, const DistanceSensorMount& mount
     return false;  // pointing at a corner / at an angle
 }
 
-int Autons::distanceReset() {
+int Autons::distanceReset(bool useLeft, bool useBack) {
     lemlib::Pose pose = chassis->getPose();
     int used = 0;
 
     bool fixesX = false;
     double value = 0;
-    if (distanceFix(left_distance, LEFT_DISTANCE_MOUNT, pose, fixesX, value)) {
+    if (useLeft && distanceFix(left_distance, LEFT_DISTANCE_MOUNT, pose, fixesX, value)) {
         (fixesX ? pose.x : pose.y) = value;
         ++used;
     }
-    if (distanceFix(back_distance, BACK_DISTANCE_MOUNT, pose, fixesX, value)) {
+    if (useBack && distanceFix(back_distance, BACK_DISTANCE_MOUNT, pose, fixesX, value)) {
         (fixesX ? pose.x : pose.y) = value;
         ++used;
     }
