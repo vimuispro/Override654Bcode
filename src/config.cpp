@@ -65,6 +65,39 @@ double getCascadeHeight() {
 
 
 
+bool cascadeDownBlocked = false;
+static double        downRefHeight = -1;   // height when we last saw the stage come down
+static std::uint32_t downRefTime   = 0;
+static bool          wasLowering   = false;
+
+void moveCascade(int power) {
+    const double height = getCascadeHeight();
+    const std::uint32_t now = pros::millis();
+
+    if (power <= 0) {                // going up or stopping: nothing to guard
+        wasLowering = false;
+        cascadeDownBlocked = false;
+        if (power < 0) downRefHeight = -1;
+        cascadeMotors.move(power);
+        return;
+    }
+
+    // lowering
+    if (!wasLowering || downRefHeight < 0 || height < downRefHeight - 0.25) {
+        downRefHeight = height;      // just started lowering, or the stage came down: OK so far
+        downRefTime = now;
+    }
+    wasLowering = true;
+    const bool atBottom = height <= CASCADE_MIN_HEIGHT_INCHES + 0.3;
+    const bool notComingDown = now - downRefTime > static_cast<std::uint32_t>(CASCADE_DOWN_STOP_MS);
+    cascadeDownBlocked = atBottom || notComingDown;
+    if (cascadeDownBlocked) {
+        cascadeMotors.brake();
+        return;
+    }
+    cascadeMotors.move(power);
+}
+
 // tracking wheels
 lemlib::TrackingWheel vertical(
     &verticalEnc,              // V5 rotation sensor
