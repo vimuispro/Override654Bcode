@@ -163,6 +163,10 @@ void Autons::stopLift() {
     liftMutex.give();
 }
 
+bool Autons::liftMoving() {
+    return liftActive;
+}
+
 void Autons::waitUntilLiftDone() {
     while (liftActive) pros::delay(10);
 }

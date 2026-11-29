@@ -60,9 +60,12 @@ extern std::int32_t cascadeRawMm;   // last raw distance sensor reading, in mm
 extern int cascadeBadReads;         // bad sensor readings since the last liftTo()
 extern const char* liftStopReason;  // why the last liftTo() ended
 // last few lift moves, newest first, e.g. "14.0 -> 10.2  stalled  bad 0" (shown on the brain screen)
-constexpr int LIFT_HISTORY_SIZE = 4;
+constexpr int LIFT_HISTORY_SIZE = 6;
 extern char liftHistory[LIFT_HISTORY_SIZE][48];
 void recordLiftMove(double target, double endHeight, const char* reason, int badReads);
+void addLiftHistoryLine(const char* text);   // put any text line at the top of the history
+void clearLiftHistory();
+extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)
 
 // ---- Slack guard: stop the winch letting out string the stage isn't using ----
 // If the stage stops (at the bottom, or stuck after scoring) but the winch keeps lowering, the

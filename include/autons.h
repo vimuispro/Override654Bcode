@@ -12,6 +12,7 @@ public:
     // Heights are in inches: sensor reading - CASCADE_ZERO_INCHES (config.h), 36 = top.
     void liftTo(double height, int timeout = 2000, bool wait = true, int maxSpeed = 127);
     void waitUntilLiftDone();
+    bool liftMoving();                                         // true while a liftTo() is still running
     void stopLift();                                           // cancel a lift move that's still running
     double liftHeight();
 
