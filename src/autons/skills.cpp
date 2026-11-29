@@ -1,5 +1,10 @@
-#include "autons.h"
 
+#include "lemlib/api.hpp"
+#include "driver.h"
+#include "config.h"
+#include "autons.h"
+#include "ui.h"
+#include "main.h"
 //-----------------------------------------------------------SKILLS AUTON--------------------------------------------
 void Autons::skillsAuton() {
 
@@ -11,9 +16,13 @@ chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset();  // fix X and/or Y from the distance sensors, if possible
 chassis->turnToHeading(270, 1000, {}, false);
-chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
-chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 60}, false);
+chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
+chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
+
+cascadeMotors.move(-90);
+pros::delay(50);
+cascadeMotors.move(0);
 
 //score 1st pin+cup
 chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
@@ -32,9 +41,12 @@ chassis->moveToPoint(-47, -60, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset();  // fix X and/or Y from the distance sensors, if possible
 chassis->turnToHeading(270, 1000, {}, false);
-chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
-chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 60}, false);
+chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
+chassis->moveToPoint(-65, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
+
+
+
 //score 2nd pin+cup
 chassis->moveToPoint(-47, -57, 1000, {.forwards = false}, false);
 liftTo(30, 5000, false); 
