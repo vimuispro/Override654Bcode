@@ -245,8 +245,10 @@ void Autons::rightSideOpening() {
     liftTo(4.3, 2000, false);
     toggle(2);
 
-    chassis->moveToPoint(-45, -8.6, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
-    chassis->moveToPoint(-47.5, -18.193, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+    // One smooth curve to the goal. (Two moveToPoints made a near-90 deg corner, and
+    // moveToPoint turns in place first when the angle is that big, so it looked like a stop.)
+    // 180 = the heading it should end at (facing the goal). TUNE: .lead = how wide the curve is (0-1).
+    chassis->moveToPose(-47.5, -18.193, 180, 1500, {.lead = 0.6, .maxSpeed = 100, .minSpeed = 50}, false);
 
     pushFor(80, 80, 500);  // square up on the goal
 

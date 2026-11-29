@@ -9,8 +9,8 @@ chassis->setPose(-0.646, -61.648, 0);
 liftTo(5, 2000, false);
 toggle(2);
 
-chassis->moveToPoint(-8.6, -47, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
-chassis->moveToPoint(-18.193, -48, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+// one smooth curve to the goal, mirrored from auton2: heading 90 - 180 = -90
+chassis->moveToPose(-18.193, -48, -90, 1500, {.lead = 0.6, .maxSpeed = 100, .minSpeed = 50}, false);
 
 pushFor(100, 100, 800);  // square up on the goal
 
