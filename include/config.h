@@ -67,23 +67,6 @@ void addLiftHistoryLine(const char* text);   // put any text line at the top of 
 void clearLiftHistory();
 extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)
 
-// ---- Slack guard: stop the winch letting out string the stage isn't using ----
-// If the stage stops (at the bottom, or stuck after scoring) but the winch keeps lowering, the
-// string just goes slack. This counts how far the winch has unwound SINCE THE STAGE LAST MOVED
-// (motor encoder degrees) and refuses to go further than CASCADE_MAX_SLACK_DEG. No zero point,
-// so nothing can drift. Any upward command resets the count.
-// It has to be bigger than what the winch turns between two distance sensor readings while the
-// stage IS moving: going down at full power the winch turns ~3600 deg/s and the sensor only
-// updates every few hundredths of a second, so 90 tripped randomly on the way down.
-// TUNE: watch "slack:" on the screen while lowering normally - the limit must stay above the
-// biggest number you see. If it still trips on the way down, raise it; if there's too much
-// slack when the stage is stuck, lower it.
-constexpr double CASCADE_MAX_SLACK_DEG = 300;
-extern bool cascadeSlackLimited;   // true while the guard is refusing to lower
-extern double cascadeSlackDeg;     // current slack, motor degrees (shown on the screen)
-extern double cascadeSlackMaxDeg;  // biggest slack since the lift last went up (for tuning)
-// Use instead of cascadeMotors.move(). Positive = down, negative = up (same as before).
-void moveCascade(int power);
 
 
 

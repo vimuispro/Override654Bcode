@@ -38,10 +38,6 @@ static const double LIFT_UP_TOLERANCE = 0.15;
 // as stuck and the move ends. Was 150ms, which ended slow moves early at the wrong height.
 static const double LIFT_STALL_DIST = 0.25;
 static const int    LIFT_STALL_MS   = 300;
-// The stage only counts as stuck if the winch MOTORS have stopped too. After going down the
-// string has some slack, and the winch turns for a bit before the stage starts to rise -
-// that used to look like a stall and the move ended with the lift still at the bottom.
-static const double LIFT_STALL_MOTOR_RPM = 30;   // below this the motors count as stopped (blue = 600 max)
 
 
 static double liftTarget = 0;
@@ -86,12 +82,8 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         liftLastHeight = height;
                         liftLastMoveTime = pros::millis();
                     }
-                    const double motorRpm = cascadeMotors.get_actual_velocity();
-                    const bool motorsTurning = motorRpm != PROS_ERR_F &&
-                                               std::fabs(motorRpm) > LIFT_STALL_MOTOR_RPM;
                     const std::uint32_t stillFor = pros::millis() - liftLastMoveTime;
-                    // winch still turning (e.g. taking up slack) = not stuck
-                    const bool stalled = stillFor > LIFT_STALL_MS && !motorsTurning;
+                    const bool stalled = stillFor > LIFT_STALL_MS;   // distance sensor only
 
                     // done when: close enough, stuck (hard stop / too heavy), or out of time
                     // The move only ever goes ONE way. Once the lift reaches or passes the target
@@ -118,13 +110,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                             if (speed < minSpeed) speed = minSpeed;
                         }
                         // negative motor power raises the lift (same as R1 in driver control)
-                        moveCascade(static_cast<int>(goingUp ? -speed : speed));
-                        if (cascadeSlackLimited) {   // stage stopped (bottom / stuck): don't unwind more
-                            liftStopReason = "slack limit";
-                            recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
-                            cascadeMotors.brake();
-                            liftActive = false;
-                        }
+                        cascadeMotors.move(goingUp ? -speed : speed);
                     }
                 }
                 liftMutex.give();

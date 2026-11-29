@@ -64,38 +64,6 @@ double getCascadeHeight() {
 }
 
 
-bool cascadeSlackLimited = false;
-double cascadeSlackDeg = 0;
-double cascadeSlackMaxDeg = 0;
-static double slackRefHeight = -1;   // stage height when we last saw it move
-static double slackRefDeg    = 0;    // winch position at that moment
-
-void moveCascade(int power) {
-    const double height = getCascadeHeight();
-    const double deg = cascadeMotors.get_position();   // positive power = down = position goes up
-    if (deg == PROS_ERR_F) {        // can't read the encoder: no guard
-        cascadeSlackLimited = false;
-        cascadeMotors.move(power);
-        return;
-    }
-    // start counting again from here when: the stage moved (string is tight), or we're
-    // winding up (taking slack out; this also means a wrong-way encoder can't lock the lift)
-    if (slackRefHeight < 0 || std::fabs(height - slackRefHeight) > 0.25 || power < 0) {
-        slackRefHeight = height;
-        slackRefDeg = deg;
-    }
-    if (power < 0) cascadeSlackMaxDeg = 0;   // new trip down starts fresh
-    double slack = deg - slackRefDeg;          // degrees unwound since the stage last moved
-    if (slack < 0) slack = 0;
-    cascadeSlackDeg = slack;
-    if (slack > cascadeSlackMaxDeg) cascadeSlackMaxDeg = slack;
-    cascadeSlackLimited = power > 0 && slack >= CASCADE_MAX_SLACK_DEG;
-    if (cascadeSlackLimited) {
-        cascadeMotors.brake();
-        return;
-    }
-    cascadeMotors.move(power);
-}
 
 // tracking wheels
 lemlib::TrackingWheel vertical(
