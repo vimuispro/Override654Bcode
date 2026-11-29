@@ -28,11 +28,12 @@ static const double LIFT_UP_EARLY_STOP = 0.0;  // inches before the target to cu
 // TUNE: if it still stops short going down, raise LIFT_MIN_SPEED_DOWN; if it goes past, lower it.
 static const double LIFT_KP_DOWN        = 10.0;  // speed per inch left, going down
 static const double LIFT_MIN_SPEED_DOWN = 70;
-// liftTo(0) (or anything at/below CASCADE_MIN_HEIGHT_INCHES, 1.5") means "all the way down": it uses
-// this power the whole way and ends when the lift hits the bottom (stops moving).
-// TUNE: lower it (e.g. 100) if it slams into the bottom too hard.
-static const double LIFT_BOTTOM_SPEED   = 127;
-static const double LIFT_TOLERANCE = 0.5;  // "close enough" to the target
+// liftTo(0) goes to CASCADE_MIN_HEIGHT_INCHES and slows down near it like any other down move.
+// (Full power to the bottom made the winch outrun the stage and hit the slack limit at ~3.4".)
+static const double LIFT_TOLERANCE = 0.5;  // "close enough" to the target going down
+// Going up it never coasts past the target (lift test: peak = end), so stopping 0.5" early left
+// it up to 0.5" short. Stop much closer instead. TUNE: raise if it starts going past going up.
+static const double LIFT_UP_TOLERANCE = 0.15;
 // Stall check: if the lift moves less than LIFT_STALL_DIST inches in LIFT_STALL_MS, it's treated
 // as stuck and the move ends. Was 150ms, which ended slow moves early at the wrong height.
 static const double LIFT_STALL_DIST = 0.25;
@@ -97,7 +98,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     // it stops and holds; it never turns around (that caused bouncing).
                     const bool goingUp = liftGoingUp;
                     const bool targetReached = goingUp
-                        ? height >= liftTarget - LIFT_TOLERANCE - LIFT_UP_EARLY_STOP
+                        ? height >= liftTarget - LIFT_UP_TOLERANCE - LIFT_UP_EARLY_STOP
                         : height <= liftTarget + (liftTarget <= CASCADE_MIN_HEIGHT_INCHES
                                                       ? 0.2              // bottom: get right down to 1.5"
                                                       : LIFT_TOLERANCE);
@@ -108,10 +109,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         liftActive = false;
                     } else {
                         double speed = liftMaxSpeed;   // going up: full power the whole way
-                        if (!goingUp && liftTarget <= CASCADE_MIN_HEIGHT_INCHES) {
-                            speed = LIFT_BOTTOM_SPEED;  // all the way down: don't slow down
-                            if (speed > liftMaxSpeed) speed = liftMaxSpeed;
-                        } else if (!goingUp) {
+                        if (!goingUp) {
                             // going down: slow down near the target (but never below LIFT_MIN_SPEED_DOWN)
                             speed = LIFT_KP_DOWN * std::fabs(error);
                             if (speed > liftMaxSpeed) speed = liftMaxSpeed;
