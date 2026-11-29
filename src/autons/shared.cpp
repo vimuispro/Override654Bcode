@@ -110,7 +110,13 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                             if (speed < minSpeed) speed = minSpeed;
                         }
                         // negative motor power raises the lift (same as R1 in driver control)
-                        cascadeMotors.move(goingUp ? -speed : speed);
+                        moveCascade(static_cast<int>(goingUp ? -speed : speed));
+                        if (cascadeDownBlocked) {   // at the bottom, or the stage stopped coming down
+                            liftStopReason = height <= CASCADE_MIN_HEIGHT_INCHES + 0.3 ? "reached" : "stalled";
+                            recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
+                            cascadeMotors.brake();
+                            liftActive = false;
+                        }
                     }
                 }
                 liftMutex.give();

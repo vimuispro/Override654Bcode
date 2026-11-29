@@ -63,6 +63,17 @@ extern const char* liftStopReason;  // why the last liftTo() ended
 constexpr int LIFT_HISTORY_SIZE = 6;
 extern char liftHistory[LIFT_HISTORY_SIZE][48];
 void recordLiftMove(double target, double endHeight, const char* reason, int badReads);
+
+// ---- Lowering guard (distance sensor only): keeps the winch from unravelling the string ----
+// Use moveCascade() instead of cascadeMotors.move(). Positive = down, negative = up.
+// It refuses to lower when:
+//   - the sensor says the lift is at the bottom (<= CASCADE_MIN_HEIGHT_INCHES + 0.3), or
+//   - it's lowering but the stage hasn't come down 0.25" in CASCADE_DOWN_STOP_MS (stuck, or a
+//     bottom that reads a bit higher than the min).
+// Going up always works.
+constexpr int CASCADE_DOWN_STOP_MS = 250;   // TUNE: raise if it stops while still coming down slowly
+extern bool cascadeDownBlocked;             // true while moveCascade() is refusing to lower
+void moveCascade(int power);
 void addLiftHistoryLine(const char* text);   // put any text line at the top of the history
 void clearLiftHistory();
 extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)
