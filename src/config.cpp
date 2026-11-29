@@ -25,12 +25,24 @@ int cascadeBadReads = 0;
 const char* liftStopReason = "-";
 char liftHistory[LIFT_HISTORY_SIZE][48] = {};
 
-void recordLiftMove(double target, double endHeight, const char* reason, int badReads) {
+bool liftHistoryPaused = false;
+
+void addLiftHistoryLine(const char* text) {
     for (int i = LIFT_HISTORY_SIZE - 1; i > 0; --i) {
         std::snprintf(liftHistory[i], sizeof(liftHistory[i]), "%s", liftHistory[i - 1]);
     }
-    std::snprintf(liftHistory[0], sizeof(liftHistory[0]), "%.1f -> %.1f  %s  bad %d",
-                  target, endHeight, reason, badReads);
+    std::snprintf(liftHistory[0], sizeof(liftHistory[0]), "%s", text);
+}
+
+void clearLiftHistory() {
+    for (int i = 0; i < LIFT_HISTORY_SIZE; ++i) liftHistory[i][0] = '\0';
+}
+
+void recordLiftMove(double target, double endHeight, const char* reason, int badReads) {
+    if (liftHistoryPaused) return;
+    char line[48];
+    std::snprintf(line, sizeof(line), "%.1f -> %.1f  %s  bad %d", target, endHeight, reason, badReads);
+    addLiftHistoryLine(line);
 }
 
 double getCascadeHeight() {
