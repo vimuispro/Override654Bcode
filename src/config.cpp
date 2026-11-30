@@ -1,5 +1,6 @@
 #include "config.h"
 #include <cmath>
+#include <mutex>
 #include <cstdio>
 
 // controller
@@ -14,6 +15,7 @@ pros::MotorGroup rightMotors({-5, 1}, pros::MotorGearset::blue);
 pros::Distance left_distance(9);
 pros::Distance back_distance(18);
 pros::Distance cascadeDistance(17);
+pros::Rotation cascadeEnc(3);   // cascade winch rotation sensor
 // sensors
 pros::Imu imu(7);
 pros::Rotation verticalEnc(2); // keep POSITIVE
@@ -45,20 +47,78 @@ void recordLiftMove(double target, double endHeight, const char* reason, int bad
     addLiftHistoryLine(line);
 }
 
-double getCascadeHeight() {
+double cascadeEncHeight = 0;
+double cascadeDistHeight = 0;
+bool   cascadeSensorsAgree = true;
+
+// Distance sensor alone. Returns the last good value if there's no reading.
+// *isNew = true only when the sensor gave a fresh, valid reading (it updates slower than we ask).
+static std::int32_t lastDistMm = -1;
+static bool haveDistReading = false;
+static double distanceHeight(bool* isNew) {
     const std::int32_t readingMm = cascadeDistance.get();
     cascadeRawMm = readingMm;
     if (readingMm == PROS_ERR || readingMm <= 0 || readingMm >= 9999) {
-        ++cascadeBadReads;   // sensor can't see the lift: reuse the last good height
-        return cascadeVal;
+        ++cascadeBadReads;   // sensor can't see the lift
+        if (isNew) *isNew = false;
+        return cascadeDistHeight;
+    }
+    if (isNew) *isNew = readingMm != lastDistMm;
+    lastDistMm = readingMm;
+    haveDistReading = true;
+    double height = std::fabs(static_cast<double>(readingMm) / 25.4 - CASCADE_ZERO_INCHES);
+    if (height > CASCADE_MAX_HEIGHT_INCHES) height = CASCADE_MAX_HEIGHT_INCHES;
+    cascadeDistHeight = height;
+    return height;
+}
+
+double getCascadeDistanceHeight() {
+    return distanceHeight(nullptr);
+}
+
+static double        fuseOffset   = 0;      // height = k * degrees + fuseOffset
+static bool          fuseStarted  = false;
+static pros::Mutex   fuseMutex;             // several tasks read the height
+
+double getCascadeHeight() {
+    std::lock_guard<pros::Mutex> lock(fuseMutex);
+    bool newReading = false;
+    const double dist = distanceHeight(&newReading);
+
+    const std::int32_t centiDeg = cascadeEnc.get_position();
+    if (CASCADE_INCHES_PER_DEG == 0 || centiDeg == PROS_ERR) {
+        // not calibrated yet, or rotation sensor unplugged: distance sensor only
+        cascadeEncHeight = 0;
+        cascadeSensorsAgree = true;
+        cascadeVal = dist;
+        return dist;
+    }
+    const double encRaw = CASCADE_INCHES_PER_DEG * (centiDeg / 100.0);
+    if (!fuseStarted) {
+        if (!haveDistReading) return cascadeVal;   // no distance reading yet to line up with
+        fuseOffset = dist - encRaw;   // line the rotation sensor up with the distance sensor
+        fuseStarted = true;
     }
 
-    const double readingInches = static_cast<double>(readingMm) / 25.4;
-    double height = std::fabs(readingInches - CASCADE_ZERO_INCHES);
+    double height = encRaw + fuseOffset;
+    const std::int32_t centiDegPerSec = cascadeEnc.get_velocity();
+    const double speed = centiDegPerSec == PROS_ERR ? 999
+                       : std::fabs(CASCADE_INCHES_PER_DEG * centiDegPerSec / 100.0);   // in/s
+    const double diff = dist - height;
+    cascadeSensorsAgree = std::fabs(diff) <= CASCADE_FUSE_GATE_INCHES;
+
+    if (newReading && speed < CASCADE_FUSE_MAX_SPEED) {
+        if (dist <= CASCADE_MIN_HEIGHT_INCHES + 0.5 && speed < 0.5) {
+            fuseOffset += diff;                        // resting at the bottom: snap to the distance sensor
+        } else if (cascadeSensorsAgree) {
+            fuseOffset += CASCADE_FUSE_GAIN * diff;    // agree: nudge toward the distance sensor
+        }                                              // disagree (sees the goal etc.): ignore it
+        height = encRaw + fuseOffset;
+    }
+
     if (height < 0.0) height = 0.0;
     if (height > CASCADE_MAX_HEIGHT_INCHES) height = CASCADE_MAX_HEIGHT_INCHES;
-    // keep the value shown on the screen fresh. Before, only driver control updated it,
-    // so during an auton the screen stayed stuck at 0.
+    cascadeEncHeight = height;
     cascadeVal = height;
     return height;
 }

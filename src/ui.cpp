@@ -234,7 +234,15 @@ void uiUpdate() {
 
     // Update label
     lv_label_set_text(coordLabel, buf);
-    snprintf(buf, sizeof(buf), "Cascade: %.1f in", getCascadeHeight()); // read the sensor live
+    {
+        const double h = getCascadeHeight();   // read the sensors live
+        if (CASCADE_INCHES_PER_DEG == 0) {
+            snprintf(buf, sizeof(buf), "Cascade: %.1f in  (distance only)", h);
+        } else {
+            snprintf(buf, sizeof(buf), "Cascade: %.1f in  (dist %.1f)%s", h, cascadeDistHeight,
+                     cascadeSensorsAgree ? "" : "  DISAGREE");
+        }
+    }
     lv_label_set_text(cascadeLabel, buf);
     snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d",
              liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads);

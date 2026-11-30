@@ -35,6 +35,7 @@ constexpr DistanceSensorMount BACK_DISTANCE_MOUNT = {  -3.4, -2.0, 180 };  // TU
 // TUNE: a VEX field is about 140.4" inside, so 70.2. Measure yours if resets are off by a constant amount.
 constexpr double FIELD_WALL = 70.2;
 extern pros::Distance cascadeDistance;
+extern pros::Rotation cascadeEnc;   // rotation sensor on the cascade winch (port 3)
 // tracking wheels
 extern lemlib::TrackingWheel vertical;
 
@@ -55,6 +56,26 @@ constexpr double CASCADE_MIN_HEIGHT_INCHES = 2.1;  // lowest the lift can go; li
 // and put that number / 25.4 here.
 constexpr double CASCADE_ZERO_INCHES = 0.0;
 double getCascadeHeight();
+
+// ---- Cascade height: rotation sensor + distance sensor together ----
+// Rotation sensor (fast, smooth, can't see the goal) gives the height:
+//     height = CASCADE_INCHES_PER_DEG * winch degrees + offset
+// The distance sensor keeps the offset right: it slowly pulls it toward its own reading, but
+// only when the lift is nearly still (no sensor lag) and the two agree within
+// CASCADE_FUSE_GATE_INCHES (so the sensor seeing the goal is ignored). At the bottom, with the
+// lift still, the offset is snapped to the distance sensor.
+//
+// HARD CODE CASCADE_INCHES_PER_DEG: leave it 0, run auton4 (it measures it and shows
+// "k = ..." on the brain screen), put that number here. While it's 0 the height comes from
+// the distance sensor only, like before.
+constexpr double CASCADE_INCHES_PER_DEG   = 0;     // TUNE: from auton4
+constexpr double CASCADE_FUSE_GATE_INCHES = 1.5;   // sensors closer than this = agree
+constexpr double CASCADE_FUSE_GAIN        = 0.1;   // how fast the distance sensor corrects (0-1, per reading)
+constexpr double CASCADE_FUSE_MAX_SPEED   = 4.0;   // in/s: only correct when the lift is slower than this
+double getCascadeDistanceHeight();   // distance sensor alone (last good value if no reading)
+extern double cascadeEncHeight;      // rotation-sensor height (shown on the screen)
+extern double cascadeDistHeight;     // distance-sensor height (shown on the screen)
+extern bool   cascadeSensorsAgree;   // false while the distance sensor disagrees (e.g. sees the goal)
 // lift debugging (shown on the brain screen)
 extern std::int32_t cascadeRawMm;   // last raw distance sensor reading, in mm
 extern int cascadeBadReads;         // bad sensor readings since the last liftTo()
