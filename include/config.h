@@ -94,6 +94,13 @@ void recordLiftMove(double target, double endHeight, const char* reason, int bad
 // Going up always works.
 constexpr int CASCADE_DOWN_STOP_MS = 250;   // TUNE: raise if it stops while still coming down slowly
 extern bool cascadeDownBlocked;             // true while moveCascade() is refusing to lower
+// How far below the bottom the ROTATION SENSOR height may read before lowering is stopped
+// anyway. Normally lowering stops when the DISTANCE sensor sees the stage at the bottom (so
+// rotation-sensor drift can't stop it early); this only matters if the stage is stuck.
+constexpr double CASCADE_BOTTOM_EXTRA_INCHES = 2.0;
+// Stage at the bottom: the distance sensor sees it there, or the rotation sensor height is
+// CASCADE_BOTTOM_EXTRA_INCHES past the bottom (stage stuck, don't unravel the string).
+bool cascadeAtBottom(double height);
 void moveCascade(int power);
 void addLiftHistoryLine(const char* text);   // put any text line at the top of the history
 void clearLiftHistory();

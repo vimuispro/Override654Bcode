@@ -136,6 +136,11 @@ static double        downRefHeight = -1;   // height when we last saw the stage 
 static std::uint32_t downRefTime   = 0;
 static bool          wasLowering   = false;
 
+bool cascadeAtBottom(double height) {
+    const double bottom = CASCADE_MIN_HEIGHT_INCHES + 0.3;
+    return cascadeDistHeight <= bottom || height <= bottom - CASCADE_BOTTOM_EXTRA_INCHES;
+}
+
 void moveCascade(int power) {
     const double height = getCascadeHeight();
     const std::uint32_t now = pros::millis();
@@ -154,7 +159,7 @@ void moveCascade(int power) {
         downRefTime = now;
     }
     wasLowering = true;
-    const bool atBottom = height <= CASCADE_MIN_HEIGHT_INCHES + 0.3;
+    const bool atBottom = cascadeAtBottom(height);
     const bool notComingDown = now - downRefTime > static_cast<std::uint32_t>(CASCADE_DOWN_STOP_MS);
     cascadeDownBlocked = atBottom || notComingDown;
     if (cascadeDownBlocked) {

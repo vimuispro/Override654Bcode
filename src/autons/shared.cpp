@@ -103,9 +103,9 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     const bool goingUp = liftGoingUp;
                     const bool targetReached = goingUp
                         ? height >= liftTarget - LIFT_UP_TOLERANCE - LIFT_UP_EARLY_STOP
-                        : height <= liftTarget + (liftTarget <= CASCADE_MIN_HEIGHT_INCHES
-                                                      ? 0.2              // bottom: get right down to 1.5"
-                                                      : LIFT_TOLERANCE);
+                        : (liftTarget <= CASCADE_MIN_HEIGHT_INCHES
+                               ? cascadeAtBottom(height)                 // bottom: distance sensor must see it there
+                               : height <= liftTarget + LIFT_TOLERANCE);
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
                         recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
@@ -128,7 +128,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         // negative motor power raises the lift (same as R1 in driver control)
                         moveCascade(static_cast<int>(goingUp ? -speed : speed));
                         if (cascadeDownBlocked) {   // at the bottom, or the stage stopped coming down
-                            liftStopReason = height <= CASCADE_MIN_HEIGHT_INCHES + 0.3 ? "reached" : "stalled";
+                            liftStopReason = cascadeAtBottom(height) ? "reached" : "stalled";
                             recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
                             cascadeMotors.brake();
                             liftActive = false;
