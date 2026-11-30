@@ -20,15 +20,15 @@ chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(-70, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
-  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
+liftTo(2.5, 2000, false);  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
 //score 1st pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(24, 5000, false); 
+liftTo(25.1, 5000, false); 
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(true, false);  // back sensor only: the left one sees the match load game elements
 chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 70}, false);
-liftTo(11, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(21.4, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 
@@ -43,15 +43,16 @@ chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(-70, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
+liftTo(2.5, 2000, false); 
  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
 //score 2nd pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(31, 5000, false); 
+liftTo(31.3, 5000, false); 
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(true, false);  // back sensor only: the left one sees the match load game elements
 chassis->moveToPoint(-47, -25, 2000, {.maxSpeed = 60}, false);
-liftTo(16, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(28.1, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 //matchload pin
