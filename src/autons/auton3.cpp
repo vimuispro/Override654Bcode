@@ -9,14 +9,14 @@ void Autons::auton3(){
 closeClaw(0); // close claw on the preload; it keeps closing while the robot starts moving
 
 chassis->setPose(-61.648, -0.646, 90);
-liftTo(13.33, 2000, false);
+liftTo(14.33, 2000, false);
 toggle(2);
 
 chassis->moveToPoint(-47, -8.6, 1000,{.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 5},true);
 chassis->moveToPoint(-47.5, -18.193, 1000,{.minSpeed = 100},false);
 
 // push into the goal while the lift comes down (before, the push lasted as long as the lift took)
-liftTo(5.33, 2000, false);
+liftTo(6.33, 2000, false);
 pushFor(100, 100, 500);
 waitUntilLiftDone();
 openClaw();
@@ -29,11 +29,11 @@ chassis->moveToPoint(-27, -21, 800,{.maxSpeed = 50},false);
 closeClaw();
 
 chassis->moveToPoint(-25, -25, 1000,{.maxSpeed = 127, .minSpeed = 80},true);
-liftTo(20.0);
+liftTo(21.0);
 chassis->moveToPoint(-41.2, -23.8, 2000,{.minSpeed = 80},false);
 
 // swing into the goal while lowering; TUNE the 300ms (before, the swing never stopped)
-liftTo(5.33, 2000, false);
+liftTo(6.33, 2000, false);
 pushFor(10, 120, 300);
 waitUntilLiftDone();
 openClaw();
@@ -46,11 +46,11 @@ chassis->moveToPoint(-45, -41, 2000,{.maxSpeed = 50},false);
 
 closeClaw();
 
-liftTo(26.67, 2000, false);
+liftTo(27.67, 2000, false);
 chassis->turnToPoint(-47.183, -23, 1000,{},false);
 waitUntilLiftDone();
 chassis->moveToPoint(-47.183, -23, 1000,{.maxSpeed = 60, .minSpeed = 50},false);
-liftTo(13.33);
+liftTo(14.33);
 openClaw();
 // ---- end of opening ----
 
@@ -66,13 +66,13 @@ chassis->tank(100,100,true);
 pros::delay(600);
 closeClaw();
 chassis->tank(0,0);
-liftTo(28.0, 2000, false);  // was 17.33 then 28 later: go straight to 28 while turning/backing
+liftTo(29.0, 2000, false);  // was 17.33 then 28 later: go straight to 28 while turning/backing
 
 chassis->turnToHeading(0, 500);
 chassis->moveToPoint(-60, 0, 1000,{.forwards = false},false);
 waitUntilLiftDone();
 chassis->moveToPoint(-47, 23, 2000,{.minSpeed = 80},false);
-liftTo(6.67);
+liftTo(7.67);
 openClaw();
 
 }

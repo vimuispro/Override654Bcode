@@ -24,11 +24,11 @@ closeClaw(100);
 
 //score 1st pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(23, 5000, false); 
+liftTo(24, 5000, false); 
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(true, false);  // back sensor only: the left one sees the match load game elements
 chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 70}, false);
-liftTo(10, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(11, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 
@@ -47,11 +47,11 @@ closeClaw(100);
 
 //score 2nd pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(30, 5000, false); 
+liftTo(31, 5000, false); 
 chassis->turnToHeading(0, 1000, {}, false);
 distanceReset(true, false);  // back sensor only: the left one sees the match load game elements
 chassis->moveToPoint(-47, -25, 2000, {.maxSpeed = 60}, false);
-liftTo(15, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(16, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 //matchload pin
