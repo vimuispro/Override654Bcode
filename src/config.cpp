@@ -36,6 +36,15 @@ void addLiftHistoryLine(const char* text) {
     std::snprintf(liftHistory[0], sizeof(liftHistory[0]), "%s", text);
 }
 
+char resetLog[RESET_LOG_SIZE][48] = {};
+
+void addResetLogLine(const char* text) {
+    for (int i = RESET_LOG_SIZE - 1; i > 0; --i) {
+        std::snprintf(resetLog[i], sizeof(resetLog[i]), "%s", resetLog[i - 1]);
+    }
+    std::snprintf(resetLog[0], sizeof(resetLog[0]), "%s", text);
+}
+
 void clearLiftHistory() {
     for (int i = 0; i < LIFT_HISTORY_SIZE; ++i) liftHistory[i][0] = '\0';
 }
