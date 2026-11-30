@@ -6,7 +6,7 @@ closeClaw(0); // close claw on the preload; it keeps closing while the robot sta
 
 // same start as auton2, mirrored: X and Y swapped, heading = 90 - auton2's heading
 chassis->setPose(-0.646, -61.648, 0);
-liftTo(5, 2000, false);
+liftTo(6, 2000, false);
 toggle(2);
 
 chassis->moveToPoint(-8.6, -47, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
@@ -27,13 +27,13 @@ closeClaw(0);
 
 chassis->turnToHeading(-90, 1000, {}, false);
 distanceReset();
-liftTo(8);
+liftTo(9);
 chassis->moveToPoint(0, -58, 1000, {.forwards = false, .maxSpeed = 100}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(-8, -49, 1000, {.maxSpeed = 70, .minSpeed = 70, .earlyExitRange = 5}, false);
 chassis->moveToPoint(-18, -47, 1000, {.maxSpeed = 70}, false);
 pushFor(80, 80, 500);
-liftTo(4);
+liftTo(5);
 waitUntilLiftDone();
 openClaw();
 
@@ -49,12 +49,12 @@ closeClaw(0);
 
 chassis->turnToHeading(90, 1000, {}, false);
 distanceReset();
-liftTo(10);
+liftTo(11);
 
 chassis->moveToPoint(0, -58, 1000, {.forwards = false, .maxSpeed = 100}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(21, -49, 1000, {.maxSpeed = 70}, false);
-liftTo(4);
+liftTo(5);
 waitUntilLiftDone();
 openClaw();
 /*
