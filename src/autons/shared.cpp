@@ -1,6 +1,7 @@
 #include "autons.h"
 #include "config.h"   // gives access to motors, pistons, sensors
 #include <cmath>
+#include <cstdlib>
 
 Autons::Autons(lemlib::Chassis* chassis)
     : chassis(chassis) {}
@@ -38,6 +39,12 @@ static const double LIFT_UP_TOLERANCE = 0.15;
 // as stuck and the move ends. Was 150ms, which ended slow moves early at the wrong height.
 static const double LIFT_STALL_DIST = 0.25;
 static const int    LIFT_STALL_MS   = 300;
+static const std::int32_t LIFT_STALL_WINCH_CDPS = 3000;   // rotation sensor: below 30 deg/s = winch stopped
+// Small lifts off the bottom (target within LIFT_SMALL_UP_ZONE of the bottom) use less power.
+// The distance sensor lags a little as the stage leaves the bottom, so at full power a
+// liftTo(3) went ~0.6" too high; at 70 it's within ~0.2". TUNE: raise if it can't lift a load.
+static const double LIFT_SMALL_UP_ZONE  = 3.0;
+static const double LIFT_SMALL_UP_SPEED = 70;
 
 
 static double liftTarget = 0;
@@ -83,7 +90,12 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         liftLastMoveTime = pros::millis();
                     }
                     const std::uint32_t stillFor = pros::millis() - liftLastMoveTime;
-                    const bool stalled = stillFor > LIFT_STALL_MS;   // distance sensor only
+                    // Only stuck if the winch has stopped too (rotation sensor). If the winch is
+                    // still turning it's taking up slack, and the stage will start moving.
+                    const std::int32_t winchCentiDegPerSec = cascadeEnc.get_velocity();
+                    const bool winchTurning = winchCentiDegPerSec != PROS_ERR &&
+                                              std::abs(winchCentiDegPerSec) > LIFT_STALL_WINCH_CDPS;
+                    const bool stalled = stillFor > LIFT_STALL_MS && !winchTurning;
 
                     // done when: close enough, stuck (hard stop / too heavy), or out of time
                     // The move only ever goes ONE way. Once the lift reaches or passes the target
@@ -101,6 +113,10 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         liftActive = false;
                     } else {
                         double speed = liftMaxSpeed;   // going up: full power the whole way
+                        if (goingUp && liftTarget <= CASCADE_MIN_HEIGHT_INCHES + LIFT_SMALL_UP_ZONE &&
+                            speed > LIFT_SMALL_UP_SPEED) {
+                            speed = LIFT_SMALL_UP_SPEED;   // small lift off the bottom: don't overshoot
+                        }
                         if (!goingUp) {
                             // going down: slow down near the target (but never below LIFT_MIN_SPEED_DOWN)
                             speed = LIFT_KP_DOWN * std::fabs(error);
