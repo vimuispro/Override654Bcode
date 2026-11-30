@@ -236,7 +236,7 @@ void Autons::rightSideOpening() {
     closeClaw(0); // close claw on the preload; it keeps closing while the robot starts moving
 
     chassis->setPose(-61.648, -0.646, 90);
-    liftTo(5.3, 2000, false);
+    liftTo(5.8, 2000, false);
     toggle(2);
     
     chassis->moveToPoint(-45, -8.6, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
@@ -244,13 +244,13 @@ void Autons::rightSideOpening() {
 
     pushFor(80, 80, 500);  // square up on the goal
 
-    liftTo(5.8);
+    liftTo(0);
     openClaw(0);
 
     chassis->setPose(-47, -18.6, chassis->getPose().theta);
     
     chassis->moveToPoint(-47, -5, 900, { .forwards = false, .maxSpeed = 100, .minSpeed = 80}, true);
-    liftTo(0, 2000, false);
+    
     // fast approach, then exit 20" out and finish slowly
     // (earlyExitRange does nothing without minSpeed, so before this the move just ran out its 500ms timeout)
     chassis->moveToPoint(-28.478, -20.31, 1000, {.minSpeed = 50, .earlyExitRange = 20}, true);

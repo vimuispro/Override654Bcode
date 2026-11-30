@@ -20,7 +20,7 @@ chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(-70, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
-liftTo(2.5, 2000, false);  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
+liftTo(3);  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
 //score 1st pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
@@ -43,7 +43,7 @@ chassis->moveToPoint(-60, -57, 1000, {.maxSpeed = 100, .minSpeed = 80}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(-70, -57, 500, {.maxSpeed = 80}, false);
 closeClaw(100);
-liftTo(2.5, 2000, false); 
+liftTo(3); 
  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
 //score 2nd pin+cup
