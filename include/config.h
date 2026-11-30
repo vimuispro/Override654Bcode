@@ -68,7 +68,7 @@ double getCascadeHeight();
 // HARD CODE CASCADE_INCHES_PER_DEG: leave it 0, run auton4 (it measures it and shows
 // "k = ..." on the brain screen), put that number here. While it's 0 the height comes from
 // the distance sensor only, like before.
-constexpr double CASCADE_INCHES_PER_DEG   = 0;     // TUNE: from auton4
+constexpr double CASCADE_INCHES_PER_DEG   = -0.011325;     // TUNE: from auton4
 constexpr double CASCADE_FUSE_GATE_INCHES = 1.5;   // sensors closer than this = agree
 constexpr double CASCADE_FUSE_GAIN        = 0.1;   // how fast the distance sensor corrects (0-1, per reading)
 constexpr double CASCADE_FUSE_MAX_SPEED   = 4.0;   // in/s: only correct when the lift is slower than this
