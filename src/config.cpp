@@ -107,7 +107,13 @@ double getCascadeHeight() {
     const double diff = dist - height;
     cascadeSensorsAgree = std::fabs(diff) <= CASCADE_FUSE_GATE_INCHES;
 
-    if (newReading && speed < CASCADE_FUSE_MAX_SPEED) {
+    if (dist <= CASCADE_MIN_HEIGHT_INCHES + 0.3) {
+        // Stage is sitting at the bottom: the height IS the distance reading. Any winch turning
+        // here is just taking up / letting out slack, not moving the stage, so don't let it count
+        // (otherwise a small liftTo(3) "reached" 3 while the stage was still at the bottom).
+        fuseOffset += diff;
+        height = encRaw + fuseOffset;
+    } else if (newReading && speed < CASCADE_FUSE_MAX_SPEED) {
         if (dist <= CASCADE_MIN_HEIGHT_INCHES + 0.5 && speed < 0.5) {
             fuseOffset += diff;                        // resting at the bottom: snap to the distance sensor
         } else if (cascadeSensorsAgree) {
