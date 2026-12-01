@@ -50,7 +50,8 @@ liftTo(31.3, 5000, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor only
 chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 60}, false);
-liftTo(28.1, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(27.5, 5000); 
+pros::delay(100);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 
