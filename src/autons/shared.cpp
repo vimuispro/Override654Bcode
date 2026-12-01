@@ -303,7 +303,7 @@ void Autons::rightSideOpening() {
     waitUntilLiftDone();
     chassis->moveToPoint(-47.183, -23, 1000, {.maxSpeed = 60, .minSpeed = 50}, false);
     liftTo(14.7, 2000, false);
-    pushFor(127, 10, 300);
+    pushFor(50, 50, 300);
     waitUntilLiftDone();
     openClaw(0);
     pushFor(-127, -127, 100);
