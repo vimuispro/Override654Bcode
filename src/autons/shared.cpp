@@ -210,9 +210,9 @@ void Autons::startClawMove(int power) {
                 updateClaw();
                 pros::delay(10);
             }
-        }, "Claw hold");
+        }, "Claw");
         if (task == nullptr) {
-            pros::lcd::print(0, "Claw timer task failed");
+            pros::lcd::print(0, "Claw task failed");
             return;
         }
         clawTaskStarted = true;
@@ -221,24 +221,47 @@ void Autons::startClawMove(int power) {
     clawMutex.take();
     claw_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     claw_motor.move(power);
+    clawState = power < 0 ? 1 : 3;   // negative = close
+    clawStatus = power < 0 ? "closing" : "opening";
     clawMoveStartTime = pros::millis();
-    clawMoving = true;
+    clawStillSince = 0;
     clawMutex.give();
 }
 
 void Autons::startOpeningClaw() {
-    startClawMove(127);
+    startClawMove(CLAW_OPEN_POWER);
 }
 
 void Autons::startClosingClaw() {
-    startClawMove(-127);
+    startClawMove(-CLAW_CLOSE_POWER);
 }
 
 void Autons::updateClaw() {
     clawMutex.take();
-    if (clawMoving && pros::millis() - clawMoveStartTime >= 2000) {
-        claw_motor.brake();
-        clawMoving = false;
+    if (clawState == 1 || clawState == 3) {
+        const std::uint32_t now = pros::millis();
+        const double rpm = claw_motor.get_actual_velocity();
+        const bool still = rpm != PROS_ERR_F && std::fabs(rpm) < CLAW_STOPPED_RPM;
+        // ignore the first 150 ms: the motor is still speeding up
+        if (still && now - clawMoveStartTime > 150) {
+            if (clawStillSince == 0) clawStillSince = now;
+        } else {
+            clawStillSince = 0;
+        }
+        const bool stopped = clawStillSince != 0 && now - clawStillSince >= static_cast<std::uint32_t>(CLAW_STOPPED_MS);
+        const bool tooLong = now - clawMoveStartTime >= static_cast<std::uint32_t>(CLAW_MAX_MOVE_MS);
+        if (stopped || tooLong) {
+            if (clawState == 1) {
+                claw_motor.move(-CLAW_HOLD_POWER);   // closed: keep a gentle squeeze
+                clawState = 2;
+                clawStatus = "holding";
+            } else {
+                claw_motor.move(0);                  // open: stop pushing (brake mode holds it)
+                claw_motor.brake();
+                clawState = 0;
+                clawStatus = "open";
+            }
+        }
     }
     clawMutex.give();
 }
