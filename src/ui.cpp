@@ -558,21 +558,32 @@ static void slideDoor(lv_obj_t* door, int32_t to) {
     lv_anim_set_var(&a, door);
     lv_anim_set_exec_cb(&a, slideX);
     lv_anim_set_values(&a, 0, to);
-    lv_anim_set_duration(&a, 700);
-    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_duration(&a, 900);
+    // speeds up, then slows down toward the end (heavy doors)
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
     lv_anim_set_completed_cb(&a, deleteWhenDone);
     lv_anim_start(&a);
 }
 
-// v goes 0 -> 1000: both doors wiggle left/right a few pixels, fading out
+// v goes 0 -> 1000: each door rattles on its own (different speed, direction and a little
+// up/down), a few pixels, fading out
 static void shakeCb(void*, int32_t v) {
     const double t = v / 1000.0;
-    const int32_t dx = static_cast<int32_t>(4.0 * (1.0 - t) * std::sin(t * 2 * 3.14159 * 5));
-    if (openingLeft) lv_obj_set_x(openingLeft, dx);
-    if (openingRight) lv_obj_set_x(openingRight, dx);
+    const double fade = 1.0 - t;
+    const double tau = 2 * 3.14159;
+    if (openingLeft) {
+        lv_obj_set_x(openingLeft, static_cast<int32_t>(4.0 * fade * std::sin(t * tau * 5)));
+        lv_obj_set_y(openingLeft, static_cast<int32_t>(1.5 * fade * std::sin(t * tau * 9 + 1.0)));
+    }
+    if (openingRight) {
+        lv_obj_set_x(openingRight, static_cast<int32_t>(-4.0 * fade * std::sin(t * tau * 7 + 2.0)));
+        lv_obj_set_y(openingRight, static_cast<int32_t>(1.5 * fade * std::sin(t * tau * 6 + 0.5)));
+    }
 }
 
 static void shakeDone(lv_anim_t*) {
+    if (openingLeft) lv_obj_set_y(openingLeft, 0);
+    if (openingRight) lv_obj_set_y(openingRight, 0);
     if (openingLeft) slideDoor(openingLeft, -SCREEN_W);
     if (openingRight) slideDoor(openingRight, SCREEN_W);
     openingLeft = openingRight = nullptr;
