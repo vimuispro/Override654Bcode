@@ -82,7 +82,7 @@ static lv_obj_t* smallButton(lv_obj_t* parent, int x, int y, int w, int h, const
 static lv_obj_t* topPose;
 static lv_obj_t* topRight;
 enum { ROW_IMU, ROW_TRACK, ROW_LIFT_ROT, ROW_LIFT_DIST, ROW_LEFT_DIST, ROW_BACK_DIST, ROW_COLOR,
-       ROW_DRIVE, ROW_LIFT_MTR, ROW_CLAW, ROW_OTHER, ROW_COUNT };
+       ROW_DRIVE, ROW_LIFT_MTR, ROW_CLAW, ROW_COUNT };
 static lv_obj_t* rowDot[ROW_COUNT];
 static lv_obj_t* rowText[ROW_COUNT];
 static lv_obj_t* logLabel;
@@ -232,10 +232,6 @@ static void updateSensors() {
     std::snprintf(clawExtra, sizeof(clawExtra), "  %s", clawStatus);
     motorRow(ROW_CLAW, "Claw", {static_cast<std::int8_t>(claw_motor.get_port())}, {claw_motor.get_temperature()},
              {claw_motor.get_current_draw()}, clawExtra);
-    motorRow(ROW_OTHER, "Intake+toggle",
-             {static_cast<std::int8_t>(intake_motor.get_port()), static_cast<std::int8_t>(toggle_motor.get_port())},
-             {intake_motor.get_temperature(), toggle_motor.get_temperature()},
-             {intake_motor.get_current_draw(), toggle_motor.get_current_draw()}, "");
 }
 
 static void updateHome() {
