@@ -75,8 +75,8 @@ openClaw();
 
 //matchload 3rd pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true); 
-distanceReset(true, false); 
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
@@ -94,8 +94,8 @@ pushFor(-127, -127, 100);
 //matchload 4th pin+cup
 liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true); 
-distanceReset(true, false); 
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
@@ -113,8 +113,8 @@ pushFor(-127, -127, 100);
 //matchload 5th pin+cup
 liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true); 
-distanceReset(true, false); 
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();

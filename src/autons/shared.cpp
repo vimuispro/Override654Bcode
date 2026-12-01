@@ -324,7 +324,8 @@ void Autons::rightSideOpening() {
 static const double DR_MAX_ANGLE_OFF   = 20.0;  // skip if the sensor isn't within 20 deg of facing a wall
 static const double DR_MAX_RANGE       = 80.0;  // inches; past this the reading is too noisy
 static const double DR_MAX_CORRECTION  = 8.0;   // skip if it would move the pose more than this (seeing a robot/goal, not the wall)
-static const int    DR_MIN_CONFIDENCE  = 30;    // 0-63; only meaningful past ~8"
+static const int    DR_MIN_CONFIDENCE  = 30;    // 0-63
+static const int    DR_CONFIDENCE_FROM_MM = 400; // only check confidence for readings farther than this (~16")
 
 static double degToRad(double d) { return d * M_PI / 180.0; }
 
@@ -340,8 +341,10 @@ static bool distanceFix(pros::Distance& sensor, const DistanceSensorMount& mount
     for (int i = 0; i < 3; ++i) {
         const std::int32_t mm = sensor.get();
         const std::int32_t conf = sensor.get_confidence();
+        // The sensor's confidence is often low for close readings even when they're accurate,
+        // so only check it past DR_CONFIDENCE_FROM_MM (it used to reject ~8" walls as "noread").
         const bool valid = mm != PROS_ERR && mm > 0 && mm < 9999 &&
-                           (mm < 200 || conf == PROS_ERR || conf >= DR_MIN_CONFIDENCE);
+                           (mm < DR_CONFIDENCE_FROM_MM || conf == PROS_ERR || conf >= DR_MIN_CONFIDENCE);
         if (valid) { sum += mm / 25.4; ++count; }
         pros::delay(15);
     }
