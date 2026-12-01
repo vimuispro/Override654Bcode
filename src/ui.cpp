@@ -23,6 +23,7 @@ static lv_obj_t* coordLabel;
 static lv_obj_t* cascadeLabel;
 static lv_obj_t* liftDebugLabel;
 static lv_obj_t* liftHistoryLabel;
+static lv_obj_t* clawLabel;
 
 // Styles
 static lv_style_t selectedStyle;
@@ -67,6 +68,9 @@ void buildHomeScreen() {
     liftHistoryLabel = lv_label_create(homeScreen);   // last lift moves, newest on top
     lv_label_set_text(liftHistoryLabel, "");
     lv_obj_set_pos(liftHistoryLabel, 10, 75);
+    clawLabel = lv_label_create(homeScreen);   // claw temperature (V5 motors weaken from 55 C)
+    lv_label_set_text(clawLabel, "Claw: -");
+    lv_obj_set_pos(clawLabel, 10, 185);
 
 }
 
@@ -263,6 +267,10 @@ void uiUpdate() {
         }
     }
     lv_label_set_text(liftHistoryLabel, history);
+    const double clawTemp = claw_motor.get_temperature();
+    snprintf(buf, sizeof(buf), "Claw: %.0f C  %s%s", clawTemp == PROS_ERR_F ? 0.0 : clawTemp, clawStatus,
+             clawTemp != PROS_ERR_F && clawTemp >= 55 ? "  HOT" : "");
+    lv_label_set_text(clawLabel, buf);
     pros::delay(50);
 
 }

@@ -43,6 +43,19 @@ extern lemlib::TrackingWheel vertical;
 extern pros::Motor intake_motor;
 extern pros::Motor toggle_motor;
 extern pros::Motor claw_motor;
+
+// ---- Claw strength / heat (5.5 W motor) ----
+// Close at full power only until the claw stops moving (closed on the object), then keep
+// squeezing gently at CLAW_HOLD_POWER. Straining at full power is what heats the motor, and
+// a hot V5 motor cuts its own power, so the claw got weaker later in a run.
+// TUNE: raise CLAW_HOLD_POWER if objects slip out; lower it if the motor still gets hot.
+constexpr int    CLAW_CLOSE_POWER   = 127;
+constexpr int    CLAW_HOLD_POWER    = 30;    // 0-127
+constexpr int    CLAW_OPEN_POWER    = 127;
+constexpr double CLAW_STOPPED_RPM   = 15;    // slower than this = claw has stopped moving
+constexpr int    CLAW_STOPPED_MS    = 100;   // ...for this long
+constexpr int    CLAW_MAX_MOVE_MS   = 1500;  // give up driving hard after this, either way
+extern const char* clawStatus;       // "closing" / "holding" / "opening" / "open" (screen)
 extern pros::MotorGroup cascadeMotors;
 
 // pistons

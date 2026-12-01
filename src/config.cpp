@@ -191,6 +191,7 @@ pros::Motor intake_motor(4, pros::MotorGearset::blue);
 pros::Motor toggle_motor(-16, pros::MotorGearset::blue);
 pros::MotorGroup cascadeMotors({-14, 21, -13}, pros::MotorGearset::blue);
 pros::Motor claw_motor(8, pros::MotorGearset::blue); 
+const char* clawStatus = "-";
 
 // pistons
 pros::adi::DigitalOut clawLift('H', true); // piston that moves the claw up/down, starts true

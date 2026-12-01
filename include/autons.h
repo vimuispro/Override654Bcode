@@ -54,9 +54,10 @@ public:
 private:
     lemlib::Chassis* chassis;
     pros::Mutex clawMutex;
-    bool clawMoving = false;
+    int clawState = 0;                 // 0 idle, 1 closing, 2 holding (closed), 3 opening
     bool clawTaskStarted = false;
     std::uint32_t clawMoveStartTime = 0;
+    std::uint32_t clawStillSince = 0;  // when the claw stopped moving (0 = still moving)
 
     void startClawMove(int power);
     void updateClaw();
