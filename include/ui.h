@@ -12,6 +12,11 @@ enum AutonMode {
 
 extern AutonMode selectedAuton;
 
+// Startup: the "MBOTPE" calibrating screen (call before chassis.calibrate()), then after
+// uiInit() open it like a pair of doors to reveal the home screen.
+void uiShowCalibration();
+void uiOpenDoors();
+
 void uiInit();
 void uiUpdate();
 
