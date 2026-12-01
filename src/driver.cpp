@@ -37,6 +37,7 @@ void DriverControl::startPeriod() {
 void DriverControl::update() {
     static bool drivetrainReversed = false; // drive motors are fixed in config.cpp, so no flip needed
     static bool cascadeMacroRunning = false;
+    static bool liftTargetMacroRunning = false;
     static bool clawClosed = true;
     static bool clawLiftState = true; // matches the starting state of clawLift in config.cpp
 
@@ -78,8 +79,22 @@ void DriverControl::update() {
 
 
     cascadeVal = getCascadeHeight();
+
+    if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+        cascadeMacroRunning = false;
+        autons.liftTo(6);
+        liftTargetMacroRunning = true;
+    }
+
+    if (liftTargetMacroRunning && !autons.liftMoving()) {
+        liftTargetMacroRunning = false;
+    }
     
     if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
+        if (liftTargetMacroRunning) {
+            autons.stopLift();
+            liftTargetMacroRunning = false;
+        }
         clawClosed = false;
         autons.startOpeningClaw(); // Y macro opens the claw
         chassis->tank(-127,-127, 800); // back up a little
@@ -87,27 +102,35 @@ void DriverControl::update() {
     }
 
     // R1/R2 cancel the lowering macro so the driver always gets the lift back
+    if (liftTargetMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
+                                   controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
+        autons.stopLift();
+        liftTargetMacroRunning = false;
+    }
+
     if (cascadeMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
                                 controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
         cascadeMacroRunning = false;
     }
 
-    if (cascadeMacroRunning) {
-        if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
+    if (!liftTargetMacroRunning) {
+        if (cascadeMacroRunning) {
+            if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
+                moveCascade(127);
+                if (cascadeDownBlocked) cascadeMacroRunning = false;   // at the bottom / not coming down
+            } else {
+                cascadeMacroRunning = false;
+                moveCascade(0);
+            }
+        } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2) &&
+            (!cascadeLimiterEnabled || cascadeVal > CASCADE_MIN_HEIGHT_INCHES)) {
             moveCascade(127);
-            if (cascadeDownBlocked) cascadeMacroRunning = false;   // at the bottom / not coming down
+        } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) &&
+            (!cascadeLimiterEnabled || cascadeVal < CASCADE_MAX_HEIGHT_INCHES)) {
+            moveCascade(-127);
         } else {
-            cascadeMacroRunning = false;
             moveCascade(0);
         }
-    } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2) &&
-        (!cascadeLimiterEnabled || cascadeVal > CASCADE_MIN_HEIGHT_INCHES)) {
-        moveCascade(127);
-    } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) &&
-        (!cascadeLimiterEnabled || cascadeVal < CASCADE_MAX_HEIGHT_INCHES)) {
-        moveCascade(-127);
-    } else {
-        moveCascade(0);
     }
   
 
