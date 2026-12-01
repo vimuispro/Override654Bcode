@@ -381,3 +381,152 @@ void controllerUiStart() {
         }
     });
 }
+
+// ========================================================================
+// Calibrating screen: "MBOTPE" logo, the O is a cartoon face with one glowing red eye.
+// It's built on LVGL's top layer as two "doors" (left and right half of the screen). Each
+// door holds a copy of the logo shifted so together they show the whole thing; each door only
+// shows the part inside it. uiOpenDoors() slides them apart, splitting the logo (and the face)
+// down the middle and revealing the home screen behind.
+//
+// To use your own picture for the O: convert it to a C array with the LVGL image converter
+// (LVGL v9, 46x46 px), add the .c file to src/, then in makeFace() replace the drawn face with:
+//     LV_IMAGE_DECLARE(my_face);
+//     lv_obj_t* img = lv_image_create(row);
+//     lv_image_set_src(img, &my_face);
+// ========================================================================
+static lv_obj_t* leftDoor = nullptr;
+static lv_obj_t* rightDoor = nullptr;
+static lv_obj_t* calStatus = nullptr;   // "Calibrating..." + spinner (removed before the doors open)
+static const int SCREEN_W = 480;
+static const int SCREEN_H = 240;
+static const int FACE_SIZE = 46;
+
+static void glowCb(void* eye, int32_t v) {
+    lv_obj_set_style_shadow_spread(static_cast<lv_obj_t*>(eye), v, 0);
+    lv_obj_set_style_shadow_opa(static_cast<lv_obj_t*>(eye), static_cast<lv_opa_t>(120 + v * 20), 0);
+}
+
+static lv_obj_t* plainBox(lv_obj_t* parent, int w, int h, uint32_t color, bool round) {
+    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    if (round) lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    return o;
+}
+
+// The "O": a cartoon face, left eye normal, right eye glowing red.
+static lv_obj_t* makeFace(lv_obj_t* row) {
+    lv_obj_t* face = plainBox(row, FACE_SIZE, FACE_SIZE, 0x8D5524, true);    // skin
+    lv_obj_t* hair = plainBox(face, FACE_SIZE, 12, 0x111111, false);         // short hair
+    lv_obj_align(hair, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_t* leftEye = plainBox(face, 8, 8, 0xFFFFFF, true);
+    lv_obj_align(leftEye, LV_ALIGN_CENTER, -9, -2);
+    lv_obj_t* pupil = plainBox(leftEye, 4, 4, 0x000000, true);
+    lv_obj_center(pupil);
+    lv_obj_t* redEye = plainBox(face, 9, 9, 0xFF1A1A, true);
+    lv_obj_align(redEye, LV_ALIGN_CENTER, 9, -2);
+    lv_obj_set_style_shadow_color(redEye, lv_color_hex(0xFF0000), 0);
+    lv_obj_set_style_shadow_width(redEye, 14, 0);
+    lv_obj_t* mouth = plainBox(face, 14, 3, 0x3B1E0E, false);
+    lv_obj_align(mouth, LV_ALIGN_CENTER, 0, 11);
+
+    // pulsing red glow
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, redEye);
+    lv_anim_set_exec_cb(&a, glowCb);
+    lv_anim_set_values(&a, 0, 6);
+    lv_anim_set_duration(&a, 600);
+    lv_anim_set_playback_duration(&a, 600);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&a);
+    return face;
+}
+
+static lv_obj_t* logoLetters(lv_obj_t* row, const char* text) {
+    lv_obj_t* l = lv_label_create(row);
+    lv_label_set_text(l, text);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_48, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(0xFFFFFF), 0);
+    return l;
+}
+
+// One door: a half-screen panel with the full logo shifted so its half lines up.
+static lv_obj_t* makeDoor(int x, bool leftSide) {
+    lv_obj_t* door = plainBox(lv_layer_top(), SCREEN_W / 2, SCREEN_H, 0x0B0B12, false);
+    lv_obj_set_pos(door, x, 0);
+
+    lv_obj_t* row = lv_obj_create(door);
+    lv_obj_remove_style_all(row);
+    lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(row, 2, 0);
+    logoLetters(row, "MB");
+    lv_obj_t* face = makeFace(row);
+    logoLetters(row, "TPE");
+    // put the FACE exactly on the seam (screen center), so the doors split it down the middle
+    lv_obj_update_layout(row);
+    const int32_t faceCenter = lv_obj_get_x(face) + FACE_SIZE / 2;
+    const int32_t seamX = leftSide ? SCREEN_W / 2 : 0;          // seam, in this door's coordinates
+    lv_obj_set_pos(row, seamX - faceCenter, (SCREEN_H - lv_obj_get_height(row)) / 2 - 25);
+
+    // red seam where the doors meet
+    lv_obj_t* seam = plainBox(door, 2, SCREEN_H, 0xFF1A1A, false);
+    lv_obj_align(seam, leftSide ? LV_ALIGN_RIGHT_MID : LV_ALIGN_LEFT_MID, 0, 0);
+    return door;
+}
+
+void uiShowCalibration() {
+    leftDoor = makeDoor(0, true);
+    rightDoor = makeDoor(SCREEN_W / 2, false);
+
+    calStatus = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(calStatus);
+    lv_obj_set_size(calStatus, SCREEN_W, 60);
+    lv_obj_align(calStatus, LV_ALIGN_BOTTOM_MID, 0, -15);
+    lv_obj_t* text = lv_label_create(calStatus);
+    lv_label_set_text(text, "Calibrating... don't touch the robot");
+    lv_obj_set_style_text_color(text, lv_color_hex(0xBBBBBB), 0);
+    lv_obj_set_style_text_font(text, &lv_font_montserrat_16, 0);
+    lv_obj_align(text, LV_ALIGN_CENTER, 18, 0);
+    lv_obj_t* spin = lv_spinner_create(calStatus);
+    lv_spinner_set_anim_params(spin, 1000, 200);
+    lv_obj_set_size(spin, 28, 28);
+    lv_obj_set_style_arc_width(spin, 4, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(spin, 4, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(spin, lv_color_hex(0xFF1A1A), LV_PART_INDICATOR);
+    lv_obj_align_to(spin, text, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+}
+
+static void slideX(void* obj, int32_t x) {
+    lv_obj_set_x(static_cast<lv_obj_t*>(obj), x);
+}
+
+static void deleteWhenDone(lv_anim_t* a) {
+    lv_obj_delete(static_cast<lv_obj_t*>(a->var));
+}
+
+static void slideDoor(lv_obj_t* door, int32_t from, int32_t to) {
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, door);
+    lv_anim_set_exec_cb(&a, slideX);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, 700);
+    lv_anim_set_delay(&a, 150);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_completed_cb(&a, deleteWhenDone);
+    lv_anim_start(&a);
+}
+
+void uiOpenDoors() {
+    if (calStatus) { lv_obj_delete(calStatus); calStatus = nullptr; }
+    if (leftDoor)  slideDoor(leftDoor, 0, -SCREEN_W / 2);
+    if (rightDoor) slideDoor(rightDoor, SCREEN_W / 2, SCREEN_W);
+    leftDoor = rightDoor = nullptr;
+}

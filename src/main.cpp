@@ -22,11 +22,16 @@ void initialize() {
     pros::lcd::initialize();   // optional, for PROS text
     colorSensor.set_led_pwm(100);
     cascadeMotors.set_brake_mode_all(pros::MotorBrake::hold);
+    uiShowCalibration();       // "MBOTPE" calibrating screen while the IMU calibrates
+    const std::uint32_t calStart = pros::millis();
     chassis.calibrate();
     // Heading 180 flips BOTH axes: driving forward from here makes Y go negative,
     // and +X / -X swap sides. (Rotating the field 180 degrees = negating X and Y.)
     chassis.setPose(0, 0, 180);
-    uiInit();                  // ⭐ build your LVGL UI
+    uiInit();                  // ⭐ build your LVGL UI (behind the doors)
+    // keep the logo up for at least 1.5 s so you can see it, then open the doors
+    while (pros::millis() - calStart < 1500) pros::delay(10);
+    uiOpenDoors();
     controllerUiStart();       // controller screen + controller auton selector
 
  }
