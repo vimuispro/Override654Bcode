@@ -69,7 +69,7 @@ liftTo(3);
 //score pin
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(5.8, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.minSpeed = 50}, false);
+chassis->moveToPoint(-33, -47, 1000, {.minSpeed = 50}, false);
 pushFor(80, 80, 200);
 liftTo(0);
 openClaw();
@@ -86,7 +86,7 @@ liftTo(3);
 //score 3rd pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(11.2, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.minSpeed = 50}, false);
+chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 120}, false);
 pushFor(50, 50, 200);
 liftTo(7.9);
 openClaw();
@@ -105,7 +105,7 @@ liftTo(3);
 //score 4th pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(18, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.minSpeed = 50}, false);
+chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 100}, false);
 pushFor(50, 50, 200);
 liftTo(14.7);
 openClaw();
@@ -124,7 +124,7 @@ liftTo(3);
 //score 5th pin+cup
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(25.1, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.minSpeed = 50}, false);
+chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 70}, false);
 pushFor(50, 50, 200);
 liftTo(21.4);
 openClaw();
