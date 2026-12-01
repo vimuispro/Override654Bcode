@@ -4,6 +4,7 @@
 #include "config.h"
 #include <cstring>
 #include <cstdio>
+#include <atomic>
 #include <cmath>
 
 // Screens
@@ -203,7 +204,7 @@ void updateAutonHighlight() {
 // ------------------------
 // Init UI
 // ------------------------
-void uiInit() {
+static void buildUi() {
     homeScreen = lv_obj_create(NULL);
     fieldScreen = lv_obj_create(NULL);
 
@@ -212,13 +213,6 @@ void uiInit() {
     buildFieldScreen();
 
     lv_screen_load(homeScreen);
-
-    pros::Task uiTask([] {
-        while (true) {
-            uiUpdate();
-            pros::delay(50);
-        }
-    });
 }
 
 // ------------------------
@@ -272,8 +266,6 @@ void uiUpdate() {
     snprintf(buf, sizeof(buf), "Claw: %.0f C  %s%s", clawTemp == PROS_ERR_F ? 0.0 : clawTemp, clawStatus,
              clawTemp != PROS_ERR_F && clawTemp >= 55 ? "  HOT" : "");
     lv_label_set_text(clawLabel, buf);
-    pros::delay(50);
-
 }
 
 // ========================================================================
@@ -516,7 +508,7 @@ static lv_obj_t* makeDoor(bool leftSide) {
     return door;
 }
 
-void uiShowCalibration() {
+static void buildCalibration() {
     leftDoor = makeDoor(true);
     rightDoor = makeDoor(false);
 
@@ -589,7 +581,7 @@ static void shakeDone(lv_anim_t*) {
     openingLeft = openingRight = nullptr;
 }
 
-void uiOpenDoors() {
+static void openDoorsNow() {
     if (calStatus) { lv_obj_delete(calStatus); calStatus = nullptr; }
     openingLeft = leftDoor;
     openingRight = rightDoor;
@@ -604,3 +596,48 @@ void uiOpenDoors() {
     lv_anim_set_completed_cb(&a, shakeDone);
     lv_anim_start(&a);
 }
+
+// ========================================================================
+// Thread safety
+// ------------------------------------------------------------------------
+// LVGL may only be used from one task at a time, and this PROS version has no LVGL lock.
+// Before, initialize() built the doors / home screen and a separate task updated the labels
+// while PROS's LVGL task was animating - they sometimes collided and the screen froze.
+// Now ALL screen changes happen in an LVGL timer (it runs inside LVGL's own task). The
+// functions below only set flags; the timer does the work.
+// ========================================================================
+static std::atomic<bool> wantCalibration{false};
+static std::atomic<bool> wantUi{false};
+static std::atomic<bool> wantOpen{false};
+static bool calibrationBuilt = false;
+static bool uiBuilt = false;
+static bool doorsOpened = false;
+static lv_timer_t* uiTimer = nullptr;
+
+static void uiTimerCb(lv_timer_t*) {
+    if (wantCalibration && !calibrationBuilt) {
+        buildCalibration();
+        calibrationBuilt = true;
+    }
+    if (wantUi && !uiBuilt) {
+        buildUi();              // behind the doors (they're on the top layer)
+        uiBuilt = true;
+    }
+    if (wantOpen && uiBuilt && !doorsOpened) {
+        if (calibrationBuilt) openDoorsNow();
+        doorsOpened = true;
+    }
+    static uint32_t lastUpdate = 0;
+    if (uiBuilt && lv_tick_elaps(lastUpdate) >= 50) {
+        lastUpdate = lv_tick_get();
+        uiUpdate();
+    }
+}
+
+static void startUiTimer() {
+    if (!uiTimer) uiTimer = lv_timer_create(uiTimerCb, 20, nullptr);
+}
+
+void uiShowCalibration() { wantCalibration = true; startUiTimer(); }
+void uiInit()            { wantUi = true;          startUiTimer(); }
+void uiOpenDoors()       { wantOpen = true;        startUiTimer(); }
