@@ -18,6 +18,10 @@ void uiShowCalibration();
 void uiOpenDoors();
 
 void uiInit();
+
+// Records where the robot drives during an auton, for the red "last run" line on the auton map.
+void uiRecordPathStart(AutonMode mode);
+void uiRecordPathStop();
 void uiUpdate();
 
 // Controller screen + controller auton selector (runs in its own task)

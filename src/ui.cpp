@@ -4,6 +4,9 @@
 #include "config.h"
 #include <cstring>
 #include <cstdio>
+#include "auton_paths.h"
+#include <cstdlib>
+#include <vector>
 #include <atomic>
 #include <cmath>
 
@@ -14,191 +17,408 @@ static lv_obj_t* fieldScreen;
 // Auton selection enum
 AutonMode selectedAuton = AUTON_NONE;
 
-// Auton buttons
-static lv_obj_t* skillsBtn;
-static lv_obj_t* auton1Btn;
-static lv_obj_t* auton2Btn;
-static lv_obj_t* auton3Btn;
-static lv_obj_t* auton4Btn;
-static lv_obj_t* testBtn;
-static lv_obj_t* coordLabel;
+// ========================================================================
+// Layout (480 x 240)
+//   HOME:   top bar  : pose, battery, selected auton
+//           left     : SENSORS - one row per sensor / motor group, dot = status
+//                      green = plugged in and reading, orange = check it, red = missing
+//           right    : LOG with two tabs (Resets / Lift), cascade height, Auton Select
+//   AUTONS: left     : auton buttons + Back
+//           right    : field map - white = planned path (src/auton_paths.cpp),
+//                      red = where the robot actually drove the last time that auton ran
+// Low CPU: labels only change when their text changes, sensors refresh 5x/s and only while
+// the home screen is showing, the map only redraws when the auton or the recorded path changes.
+// ========================================================================
+static const uint32_t C_BG    = 0x101014;
+static const uint32_t C_PANEL = 0x1B1B22;
+static const uint32_t C_TEXT  = 0xDDDDDD;
+static const uint32_t C_DIM   = 0x8A8A99;
+static const uint32_t C_OK    = 0x2ECC71;
+static const uint32_t C_WARN  = 0xF39C12;
+static const uint32_t C_BAD   = 0xE74C3C;
+static const uint32_t C_ACCENT = 0x00AAFF;
+
+static lv_obj_t* panel(lv_obj_t* parent, int x, int y, int w, int h) {
+    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_hex(C_PANEL), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(o, 6, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    return o;
+}
+
+static lv_obj_t* text(lv_obj_t* parent, int x, int y, const lv_font_t* font, uint32_t color) {
+    lv_obj_t* l = lv_label_create(parent);
+    lv_label_set_text(l, "");
+    lv_obj_set_pos(l, x, y);
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+    return l;
+}
+
+// only touch the label if the text changed (no redraw otherwise)
+static void setText(lv_obj_t* l, const char* t) {
+    if (std::strcmp(lv_label_get_text(l), t) != 0) lv_label_set_text(l, t);
+}
+
+static lv_obj_t* smallButton(lv_obj_t* parent, int x, int y, int w, int h, const char* label) {
+    lv_obj_t* b = lv_button_create(parent);
+    lv_obj_set_pos(b, x, y);
+    lv_obj_set_size(b, w, h);
+    lv_obj_set_style_bg_color(b, lv_color_hex(0x33333D), 0);
+    lv_obj_set_style_radius(b, 6, 0);
+    lv_obj_set_style_shadow_width(b, 0, 0);
+    lv_obj_t* l = lv_label_create(b);
+    lv_label_set_text(l, label);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
+    lv_obj_center(l);
+    return b;
+}
+
+// ---------------- HOME ----------------
+static lv_obj_t* topPose;
+static lv_obj_t* topRight;
+enum { ROW_IMU, ROW_TRACK, ROW_LIFT_ROT, ROW_LIFT_DIST, ROW_LEFT_DIST, ROW_BACK_DIST, ROW_COLOR,
+       ROW_DRIVE, ROW_LIFT_MTR, ROW_CLAW, ROW_OTHER, ROW_COUNT };
+static lv_obj_t* rowDot[ROW_COUNT];
+static lv_obj_t* rowText[ROW_COUNT];
+static lv_obj_t* logLabel;
+static lv_obj_t* resetsTab;
+static lv_obj_t* liftTab;
+static bool logShowsResets = SCREEN_SHOW_RESETS;
 static lv_obj_t* cascadeLabel;
-static lv_obj_t* liftDebugLabel;
-static lv_obj_t* liftHistoryLabel;
-static lv_obj_t* clawLabel;
+static lv_obj_t* liftLabel;
 
-// Styles
-static lv_style_t selectedStyle;
-static lv_style_t normalStyle;
-
-void initAutonStyles() {
-    lv_style_init(&selectedStyle);
-    lv_style_set_bg_color(&selectedStyle, lv_color_hex(0x00AAFF));
-    lv_style_set_bg_opa(&selectedStyle, LV_OPA_80);
-
-    lv_style_init(&normalStyle);
-    lv_style_set_bg_color(&normalStyle, lv_color_hex(0x333333));
-    lv_style_set_bg_opa(&normalStyle, LV_OPA_80);
+static void styleTabs() {
+    lv_obj_set_style_bg_color(resetsTab, lv_color_hex(logShowsResets ? C_ACCENT : 0x33333D), 0);
+    lv_obj_set_style_bg_color(liftTab, lv_color_hex(logShowsResets ? 0x33333D : C_ACCENT), 0);
 }
 
-// ------------------------
-// Build Home Screen
-// ------------------------
 void buildHomeScreen() {
-    lv_obj_set_style_bg_color(homeScreen, lv_color_hex(0x111111), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(homeScreen, lv_color_hex(C_BG), 0);
 
-    lv_obj_t* fieldBtn = lv_button_create(homeScreen);
-    lv_obj_set_size(fieldBtn, 150, 35);
-    lv_obj_set_pos(fieldBtn, 165, 205);
+    topPose = text(homeScreen, 6, 3, &lv_font_montserrat_14, C_TEXT);
+    topRight = text(homeScreen, 262, 3, &lv_font_montserrat_14, C_DIM);
 
-    lv_obj_t* label = lv_label_create(fieldBtn);
-    lv_label_set_text(label, "Auton Select");
-    lv_obj_center(label);
+    // sensors
+    lv_obj_t* left = panel(homeScreen, 4, 22, 236, 214);
+    lv_obj_t* title = text(left, 8, 3, &lv_font_montserrat_12, C_DIM);
+    lv_label_set_text(title, "SENSORS");
+    for (int i = 0; i < ROW_COUNT; ++i) {
+        const int y = 20 + i * 17;
+        lv_obj_t* dot = lv_obj_create(left);
+        lv_obj_remove_style_all(dot);
+        lv_obj_set_size(dot, 8, 8);
+        lv_obj_set_pos(dot, 8, y + 4);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(dot, lv_color_hex(C_DIM), 0);
+        rowDot[i] = dot;
+        rowText[i] = text(left, 22, y, &lv_font_montserrat_12, C_TEXT);
+    }
 
-    lv_obj_add_event_cb(fieldBtn, [](lv_event_t* e){
-        lv_screen_load(fieldScreen);
-    }, LV_EVENT_CLICKED, NULL);
-    coordLabel = lv_label_create(homeScreen);
-    lv_label_set_text(coordLabel, "X: 0  Y: 0  H: 0");
-    lv_obj_set_pos(coordLabel, 10, 10);   // move wherever you want
-    cascadeLabel = lv_label_create(homeScreen);
-    lv_label_set_text(cascadeLabel, "Cascade: 0");
-    lv_obj_set_pos(cascadeLabel, 10, 30);
-    liftDebugLabel = lv_label_create(homeScreen);
-    lv_label_set_text(liftDebugLabel, "Lift: -");
-    lv_obj_set_pos(liftDebugLabel, 10, 50);
-    liftHistoryLabel = lv_label_create(homeScreen);   // last lift moves, newest on top
-    lv_label_set_text(liftHistoryLabel, "");
-    lv_obj_set_pos(liftHistoryLabel, 10, 75);
-    clawLabel = lv_label_create(homeScreen);   // claw temperature (V5 motors weaken from 55 C)
-    lv_label_set_text(clawLabel, "Claw: -");
-    lv_obj_set_pos(clawLabel, 10, 185);
+    // log
+    lv_obj_t* right = panel(homeScreen, 244, 22, 232, 172);
+    resetsTab = smallButton(right, 6, 4, 70, 22, "Resets");
+    liftTab = smallButton(right, 80, 4, 70, 22, "Lift");
+    lv_obj_add_event_cb(resetsTab, [](lv_event_t*) { logShowsResets = true; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(liftTab, [](lv_event_t*) { logShowsResets = false; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
+    styleTabs();
+    logLabel = text(right, 6, 31, &lv_font_montserrat_10, C_TEXT);
+    cascadeLabel = text(right, 6, 136, &lv_font_montserrat_10, C_TEXT);
+    liftLabel = text(right, 6, 153, &lv_font_montserrat_10, C_DIM);
 
+    lv_obj_t* autonBtn = smallButton(homeScreen, 300, 200, 176, 36, "Auton Select");
+    lv_obj_set_style_bg_color(autonBtn, lv_color_hex(C_ACCENT), 0);
+    lv_obj_add_event_cb(autonBtn, [](lv_event_t*) { lv_screen_load(fieldScreen); }, LV_EVENT_CLICKED, nullptr);
 }
 
-// ------------------------
-// Build Auton Selector Screen
-// ------------------------
+// is the right kind of device plugged into this port?
+static bool plugged(int port, pros::c::v5_device_e_t type) {
+    if (port == 0) return false;
+    return pros::c::registry_get_plugged_type(static_cast<uint8_t>(std::abs(port) - 1)) == type;
+}
+
+static void setRow(int row, uint32_t color, const char* t) {
+    lv_obj_set_style_bg_color(rowDot[row], lv_color_hex(color), 0);   // no redraw if unchanged
+    setText(rowText[row], t);
+}
+
+// motor group row: all plugged in? hottest temperature?
+static void motorRow(int row, const char* name, const std::vector<std::int8_t>& ports,
+                     const std::vector<double>& temps, const char* extra) {
+    char missing[32] = "";
+    double hottest = 0;
+    for (std::size_t i = 0; i < ports.size(); ++i) {
+        if (!plugged(ports[i], pros::c::E_DEVICE_MOTOR)) {
+            char p[6];
+            std::snprintf(p, sizeof(p), "%s%d", missing[0] ? "," : "", std::abs(ports[i]));
+            std::strncat(missing, p, sizeof(missing) - std::strlen(missing) - 1);
+        } else if (i < temps.size() && temps[i] != PROS_ERR_F && temps[i] > hottest) {
+            hottest = temps[i];
+        }
+    }
+    char t[64];
+    if (missing[0]) {
+        std::snprintf(t, sizeof(t), "%s  MISSING %s", name, missing);
+        setRow(row, C_BAD, t);
+    } else {
+        std::snprintf(t, sizeof(t), "%s  %.0f C%s", name, hottest, extra);
+        setRow(row, hottest >= 55 ? C_BAD : hottest >= 45 ? C_WARN : C_OK, t);
+    }
+}
+
+static void updateSensors() {
+    char t[64];
+    // IMU
+    const int imuPort = imu.get_port();
+    const double heading = imu.get_heading();
+    if (!plugged(imuPort, pros::c::E_DEVICE_IMU)) { std::snprintf(t, sizeof(t), "IMU %d  MISSING", imuPort); setRow(ROW_IMU, C_BAD, t); }
+    else if (imu.is_calibrating()) { std::snprintf(t, sizeof(t), "IMU %d  calibrating", imuPort); setRow(ROW_IMU, C_WARN, t); }
+    else { std::snprintf(t, sizeof(t), "IMU %d  %.1f deg", imuPort, heading); setRow(ROW_IMU, C_OK, t); }
+
+    // rotation sensors
+    auto rotRow = [&](int row, const char* name, pros::Rotation& r) {
+        const int port = r.get_port();
+        if (!plugged(port, pros::c::E_DEVICE_ROTATION)) { std::snprintf(t, sizeof(t), "%s %d  MISSING", name, port); setRow(row, C_BAD, t); return; }
+        std::snprintf(t, sizeof(t), "%s %d  %ld deg", name, port, static_cast<long>(r.get_position() / 100));
+        setRow(row, C_OK, t);
+    };
+    rotRow(ROW_TRACK, "Track wheel", verticalEnc);
+    rotRow(ROW_LIFT_ROT, "Lift rotation", cascadeEnc);
+
+    // distance sensors (9999 = sees nothing)
+    auto distRow = [&](int row, const char* name, pros::Distance& d, bool mustSee) {
+        const int port = d.get_port();
+        if (!plugged(port, pros::c::E_DEVICE_DISTANCE)) { std::snprintf(t, sizeof(t), "%s %d  MISSING", name, port); setRow(row, C_BAD, t); return; }
+        const std::int32_t mm = d.get();
+        if (mm == PROS_ERR || mm <= 0 || mm >= 9999) {
+            std::snprintf(t, sizeof(t), "%s %d  nothing seen", name, port);
+            setRow(row, mustSee ? C_BAD : C_WARN, t);
+            return;
+        }
+        std::snprintf(t, sizeof(t), "%s %d  %ld mm (%.1f in)", name, port, static_cast<long>(mm), mm / 25.4);
+        setRow(row, C_OK, t);
+    };
+    distRow(ROW_LIFT_DIST, "Lift dist", cascadeDistance, true);
+    distRow(ROW_LEFT_DIST, "Left dist", left_distance, false);
+    distRow(ROW_BACK_DIST, "Back dist", back_distance, false);
+
+    // color sensor
+    const int colorPort = colorSensor.get_port();
+    if (!plugged(colorPort, pros::c::E_DEVICE_OPTICAL)) { std::snprintf(t, sizeof(t), "Color %d  MISSING", colorPort); setRow(ROW_COLOR, C_BAD, t); }
+    else { std::snprintf(t, sizeof(t), "Color %d  sees %s", colorPort, seenColorName()); setRow(ROW_COLOR, C_OK, t); }
+
+    // motors
+    std::vector<std::int8_t> drivePorts = leftMotors.get_port_all();
+    std::vector<std::int8_t> rightPorts = rightMotors.get_port_all();
+    drivePorts.insert(drivePorts.end(), rightPorts.begin(), rightPorts.end());
+    std::vector<double> driveTemps = leftMotors.get_temperature_all();
+    std::vector<double> rightTemps = rightMotors.get_temperature_all();
+    driveTemps.insert(driveTemps.end(), rightTemps.begin(), rightTemps.end());
+    motorRow(ROW_DRIVE, "Drive", drivePorts, driveTemps, "");
+    motorRow(ROW_LIFT_MTR, "Lift motors", cascadeMotors.get_port_all(), cascadeMotors.get_temperature_all(), "");
+    char clawExtra[24];
+    std::snprintf(clawExtra, sizeof(clawExtra), "  %s", clawStatus);
+    motorRow(ROW_CLAW, "Claw", {static_cast<std::int8_t>(claw_motor.get_port())}, {claw_motor.get_temperature()}, clawExtra);
+    motorRow(ROW_OTHER, "Intake+toggle",
+             {static_cast<std::int8_t>(intake_motor.get_port()), static_cast<std::int8_t>(toggle_motor.get_port())},
+             {intake_motor.get_temperature(), toggle_motor.get_temperature()}, "");
+}
+
+static void updateHome() {
+    char t[96];
+    const lemlib::Pose pose = chassis.getPose();
+    std::snprintf(t, sizeof(t), "X %.1f   Y %.1f   H %.1f", pose.x, pose.y, pose.theta);
+    setText(topPose, t);
+    std::snprintf(t, sizeof(t), "Bat %d%%   Auton: %s",
+                  static_cast<int>(pros::battery::get_capacity()), autonName(selectedAuton));
+    setText(topRight, t);
+
+    updateSensors();
+
+    // log tab
+    char log[8 * 52];
+    log[0] = '\0';
+    const int n = logShowsResets ? RESET_LOG_SIZE : LIFT_HISTORY_SIZE;
+    for (int i = 0; i < n; ++i) {
+        const char* line = logShowsResets ? resetLog[i] : liftHistory[i];
+        if (line[0] == '\0') break;
+        std::strcat(log, line);
+        std::strcat(log, "\n");
+    }
+    if (log[0] == '\0') std::strcpy(log, logShowsResets ? "no resets yet" : "no lift moves yet");
+    setText(logLabel, log);
+
+    const double h = getCascadeHeight();
+    if (CASCADE_INCHES_PER_DEG == 0) {
+        std::snprintf(t, sizeof(t), "Cascade %.1f in (distance only)", h);
+    } else {
+        std::snprintf(t, sizeof(t), "Cascade %.1f in  dist %.1f%s", h, cascadeDistHeight,
+                      cascadeSensorsAgree ? "" : "  DISAGREE");
+    }
+    setText(cascadeLabel, t);
+    std::snprintf(t, sizeof(t), "Lift: %s  bad reads %d", liftStopReason, cascadeBadReads);
+    setText(liftLabel, t);
+}
+
+// ---------------- AUTON SELECT + FIELD MAP ----------------
+static const AutonMode BUTTON_AUTONS[] = {AUTON_SKILLS, AUTON_auton1, AUTON_auton2, AUTON_auton3, AUTON_auton4, AUTON_test};
+static const int BUTTON_COUNT = sizeof(BUTTON_AUTONS) / sizeof(BUTTON_AUTONS[0]);
+static lv_obj_t* autonButtons[BUTTON_COUNT];
+static lv_obj_t* mapInfo;
+
+static const int MAP_X = 252, MAP_Y = 8, MAP_SIZE = 224;
+static const float MAP_SCALE = MAP_SIZE / 144.0f;   // field is 144" wide, center = (0, 0)
+static lv_obj_t* mapPath;
+static lv_obj_t* mapTrace;
+static lv_obj_t* mapStart;
+static const int MAX_PATH_POINTS = 128;
+static const int MAX_TRACE_DRAW = 200;
+static lv_point_precise_t pathPoints[MAX_PATH_POINTS];
+static lv_point_precise_t tracePoints[MAX_TRACE_DRAW];
+
+// recorded "last run" (filled by a tiny task during autonomous, read here)
+static const int TRACE_CAPACITY = 900;                // 90 s at 10 samples/s
+static float traceX[TRACE_CAPACITY], traceY[TRACE_CAPACITY];
+static std::atomic<int> traceCount{0};
+static std::atomic<bool> traceRecording{false};
+static AutonMode traceAuton = AUTON_NONE;
+
+static lv_point_precise_t toMap(float x, float y) {
+    return {static_cast<lv_value_precise_t>((x + 72.0f) * MAP_SCALE),
+            static_cast<lv_value_precise_t>((72.0f - y) * MAP_SCALE)};
+}
+
+static lv_obj_t* mapLine(lv_obj_t* map, uint32_t color, int width) {
+    lv_obj_t* l = lv_line_create(map);
+    lv_obj_set_style_line_color(l, lv_color_hex(color), 0);
+    lv_obj_set_style_line_width(l, width, 0);
+    lv_obj_set_style_line_rounded(l, true, 0);
+    return l;
+}
+
 void buildFieldScreen() {
-    lv_obj_set_style_bg_color(fieldScreen, lv_color_hex(0x000000), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(fieldScreen, lv_color_hex(C_BG), 0);
 
-    int btnW = 180;
-    int btnH = 45;
+    for (int i = 0; i < BUTTON_COUNT; ++i) {
+        lv_obj_t* b = smallButton(fieldScreen, 6, 6 + i * 34, 112, 30, autonName(BUTTON_AUTONS[i]));
+        lv_obj_add_event_cb(b, [](lv_event_t* e) {
+            selectedAuton = static_cast<AutonMode>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
+        }, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(BUTTON_AUTONS[i])));
+        autonButtons[i] = b;
+    }
+    lv_obj_t* back = smallButton(fieldScreen, 6, 208, 112, 28, "Back");
+    lv_obj_add_event_cb(back, [](lv_event_t*) { lv_screen_load(homeScreen); }, LV_EVENT_CLICKED, nullptr);
 
-    // Skills
-    skillsBtn = lv_button_create(fieldScreen);
-    lv_obj_set_size(skillsBtn, btnW, btnH);
-    lv_obj_set_pos(skillsBtn, 20, 20);
-    lv_obj_add_style(skillsBtn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* skLabel = lv_label_create(skillsBtn);
-    lv_label_set_text(skLabel, "Skills");
-    lv_obj_center(skLabel);
-    lv_obj_add_event_cb(skillsBtn, [](lv_event_t* e){
-        selectedAuton = AUTON_SKILLS;
-    }, LV_EVENT_CLICKED, NULL);
+    mapInfo = text(fieldScreen, 126, 8, &lv_font_montserrat_12, C_TEXT);
+    lv_obj_set_width(mapInfo, 122);
+    lv_label_set_long_mode(mapInfo, LV_LABEL_LONG_WRAP);
 
-    // Auton 1 // change name to whatever
-    auton1Btn = lv_button_create(fieldScreen);
-    lv_obj_set_size(auton1Btn, btnW, btnH);
-    lv_obj_set_pos(auton1Btn, 250, 20);
-    lv_obj_add_style(auton1Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* p7Label = lv_label_create(auton1Btn);
-    lv_label_set_text(p7Label, "a1");
-    lv_obj_center(p7Label);
-    lv_obj_add_event_cb(auton1Btn, [](lv_event_t* e){
-        selectedAuton = AUTON_auton1;
-    }, LV_EVENT_CLICKED, NULL);
-
-    // Auton 2
-    auton2Btn = lv_button_create(fieldScreen);
-    lv_obj_set_size(auton2Btn, btnW, btnH);
-    lv_obj_set_pos(auton2Btn, 250, 80);
-    lv_obj_add_style(auton2Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* m3Label = lv_label_create(auton2Btn);
-    lv_label_set_text(m3Label, "a2");
-    lv_obj_center(m3Label);
-    lv_obj_add_event_cb(auton2Btn, [](lv_event_t* e){
-        selectedAuton = AUTON_auton2;
-    }, LV_EVENT_CLICKED, NULL);
-
-    // Auton 3
-    auton3Btn = lv_button_create(fieldScreen);
-    lv_obj_set_size(auton3Btn, btnW, btnH);
-    lv_obj_set_pos(auton3Btn, 20, 80);
-    lv_obj_add_style(auton3Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* awpLabel = lv_label_create(auton3Btn);
-    lv_label_set_text(awpLabel, "a3");
-    lv_obj_center(awpLabel);
-    lv_obj_add_event_cb(auton3Btn, [](lv_event_t* e){
-        selectedAuton = AUTON_auton3;
-    }, LV_EVENT_CLICKED, NULL);
-
-    // Auton 4
-    auton4Btn = lv_button_create(fieldScreen);
-    lv_obj_set_size(auton4Btn, btnW, btnH);
-    lv_obj_set_pos(auton4Btn, 20, 140);
-    lv_obj_add_style(auton4Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* a4Label = lv_label_create(auton4Btn);
-    lv_label_set_text(a4Label, "a4");
-    lv_obj_center(a4Label);
-    lv_obj_add_event_cb(auton4Btn, [](lv_event_t* e){
-        selectedAuton = AUTON_auton4;
-    }, LV_EVENT_CLICKED, NULL);
-
-    // Test auton
-    testBtn = lv_button_create(fieldScreen);
-    lv_obj_set_size(testBtn, btnW, btnH);
-    lv_obj_set_pos(testBtn, 250, 140);
-    lv_obj_add_style(testBtn, &normalStyle, LV_PART_MAIN);
-    lv_obj_t* testLabel = lv_label_create(testBtn);
-    lv_label_set_text(testLabel, "Test");
-    lv_obj_center(testLabel);
-    lv_obj_add_event_cb(testBtn, [](lv_event_t* e){
-        selectedAuton = AUTON_test;
-    }, LV_EVENT_CLICKED, NULL);
-
-    // Back button
-    lv_obj_t* backBtn = lv_button_create(fieldScreen);
-    lv_obj_set_size(backBtn, 120, 40);
-    lv_obj_set_pos(backBtn, 150, 190);
-
-    lv_obj_t* backLabel = lv_label_create(backBtn);
-    lv_label_set_text(backLabel, "Back");
-    lv_obj_center(backLabel);
-
-    lv_obj_add_event_cb(backBtn, [](lv_event_t* e){
-        lv_screen_load(homeScreen);
-    }, LV_EVENT_CLICKED, NULL);
+    // field: 6x6 tiles
+    lv_obj_t* map = lv_obj_create(fieldScreen);
+    lv_obj_remove_style_all(map);
+    lv_obj_set_pos(map, MAP_X, MAP_Y);
+    lv_obj_set_size(map, MAP_SIZE, MAP_SIZE);
+    lv_obj_set_style_bg_color(map, lv_color_hex(0x24242C), 0);
+    lv_obj_set_style_bg_opa(map, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(map, lv_color_hex(0x55556A), 0);
+    lv_obj_set_style_border_width(map, 1, 0);
+    lv_obj_remove_flag(map, LV_OBJ_FLAG_SCROLLABLE);
+    static lv_point_precise_t grid[10][2];
+    for (int i = 1; i < 6; ++i) {
+        const lv_value_precise_t p = static_cast<lv_value_precise_t>(i * MAP_SIZE / 6);
+        grid[i - 1][0] = {p, 0};
+        grid[i - 1][1] = {p, MAP_SIZE};
+        grid[i + 4][0] = {0, p};
+        grid[i + 4][1] = {MAP_SIZE, p};
+    }
+    for (int i = 0; i < 10; ++i) {
+        lv_obj_t* g = mapLine(map, 0x3A3A48, 1);
+        lv_line_set_points(g, grid[i], 2);
+    }
+    mapTrace = mapLine(map, C_BAD, 2);
+    mapPath = mapLine(map, 0xFFFFFF, 2);
+    mapStart = lv_obj_create(map);
+    lv_obj_remove_style_all(mapStart);
+    lv_obj_set_size(mapStart, 9, 9);
+    lv_obj_set_style_radius(mapStart, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(mapStart, lv_color_hex(C_OK), 0);
+    lv_obj_set_style_bg_opa(mapStart, LV_OPA_COVER, 0);
+    lv_obj_add_flag(mapStart, LV_OBJ_FLAG_HIDDEN);
 }
 
-// ------------------------
-// Highlight Logic
-// ------------------------
-void updateAutonHighlight() {
-    lv_obj_add_style(skillsBtn, &normalStyle, LV_PART_MAIN);
-    lv_obj_add_style(auton1Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_add_style(auton2Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_add_style(auton3Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_add_style(auton4Btn, &normalStyle, LV_PART_MAIN);
-    lv_obj_add_style(testBtn, &normalStyle, LV_PART_MAIN);
+static AutonMode shownAuton = static_cast<AutonMode>(-1);
+static int shownTraceCount = -1;
 
-    if (selectedAuton == AUTON_SKILLS)
-        lv_obj_add_style(skillsBtn, &selectedStyle, LV_PART_MAIN);
+static void updateField() {
+    for (int i = 0; i < BUTTON_COUNT; ++i) {
+        lv_obj_set_style_bg_color(autonButtons[i],
+            lv_color_hex(BUTTON_AUTONS[i] == selectedAuton ? C_ACCENT : 0x33333D), 0);
+    }
 
-    if (selectedAuton == AUTON_auton1)
-        lv_obj_add_style(auton1Btn, &selectedStyle, LV_PART_MAIN);
+    const bool autonChanged = selectedAuton != shownAuton;
+    if (autonChanged) {
+        shownAuton = selectedAuton;
+        const AutonPath path = getAutonPath(selectedAuton);
+        const int n = path.count < MAX_PATH_POINTS ? path.count : MAX_PATH_POINTS;
+        for (int i = 0; i < n; ++i) pathPoints[i] = toMap(path.points[i].x, path.points[i].y);
+        lv_line_set_points_mutable(mapPath, pathPoints, static_cast<uint32_t>(n));
+        if (n > 0) {
+            lv_obj_set_pos(mapStart, static_cast<int32_t>(pathPoints[0].x) - 4, static_cast<int32_t>(pathPoints[0].y) - 4);
+            lv_obj_remove_flag(mapStart, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(mapStart, LV_OBJ_FLAG_HIDDEN);
+        }
+        char t[160];
+        std::snprintf(t, sizeof(t), "%s\n%d path points\n\nwhite = plan\nred = last run\ngreen = start%s",
+                      autonName(selectedAuton), path.count,
+                      path.count == 0 ? "\n\n(no coordinates -\nrun tools/gen_auton_paths.py)" : "");
+        setText(mapInfo, t);
+        shownTraceCount = -1;
+    }
 
-    if (selectedAuton == AUTON_auton2)
-        lv_obj_add_style(auton2Btn, &selectedStyle, LV_PART_MAIN);
+    // last-run trace for this auton (decimated to MAX_TRACE_DRAW points)
+    const int count = traceAuton == selectedAuton ? traceCount.load() : 0;
+    if (count != shownTraceCount) {
+        shownTraceCount = count;
+        const int step = count / MAX_TRACE_DRAW + 1;
+        int n = 0;
+        for (int i = 0; i < count && n < MAX_TRACE_DRAW; i += step) tracePoints[n++] = toMap(traceX[i], traceY[i]);
+        lv_line_set_points_mutable(mapTrace, tracePoints, static_cast<uint32_t>(n));
+    }
+}
 
-    if (selectedAuton == AUTON_auton3)
-        lv_obj_add_style(auton3Btn, &selectedStyle, LV_PART_MAIN);
+// ---- path recorder (called from autonomous) ----
+void uiRecordPathStart(AutonMode mode) {
+    static bool taskStarted = false;
+    traceAuton = mode;
+    traceCount = 0;
+    traceRecording = true;
+    if (!taskStarted) {
+        taskStarted = true;
+        pros::Task([] {
+            while (true) {
+                if (traceRecording) {
+                    const int i = traceCount.load();
+                    if (i < TRACE_CAPACITY) {
+                        const lemlib::Pose p = chassis.getPose();
+                        traceX[i] = p.x;
+                        traceY[i] = p.y;
+                        traceCount = i + 1;
+                    }
+                }
+                pros::delay(100);
+            }
+        });
+    }
+}
 
-    if (selectedAuton == AUTON_auton4)
-        lv_obj_add_style(auton4Btn, &selectedStyle, LV_PART_MAIN);
-
-    if (selectedAuton == AUTON_test)
-        lv_obj_add_style(testBtn, &selectedStyle, LV_PART_MAIN);
+void uiRecordPathStop() {
+    traceRecording = false;
 }
 
 // ------------------------
@@ -207,65 +427,28 @@ void updateAutonHighlight() {
 static void buildUi() {
     homeScreen = lv_obj_create(NULL);
     fieldScreen = lv_obj_create(NULL);
-
-    initAutonStyles();
     buildHomeScreen();
     buildFieldScreen();
-
     lv_screen_load(homeScreen);
 }
 
 // ------------------------
-// Update Loop
+// Update (called every 50 ms by the UI timer, inside LVGL's task)
 // ------------------------
 void uiUpdate() {
-    if (lv_screen_active() == fieldScreen) {
-        updateAutonHighlight();
-    }
-    // Get pose from your odometry system
-    double x = chassis.getPose().x;
-    double y = chassis.getPose().y;
-    double h = chassis.getPose().theta;
-
-    // Format text
-    char buf[96];
-    snprintf(buf, sizeof(buf), "X: %.1f  Y: %.1f  H: %.1f", x, y, h);
-
-    // Update label
-    lv_label_set_text(coordLabel, buf);
-    {
-        const double h = getCascadeHeight();   // read the sensors live
-        if (CASCADE_INCHES_PER_DEG == 0) {
-            snprintf(buf, sizeof(buf), "Cascade: %.1f in  (distance only)", h);
-        } else {
-            snprintf(buf, sizeof(buf), "Cascade: %.1f in  (dist %.1f)%s", h, cascadeDistHeight,
-                     cascadeSensorsAgree ? "" : "  DISAGREE");
+    static uint32_t lastHome = 0;
+    static uint32_t lastField = 0;
+    if (lv_screen_active() == homeScreen) {
+        if (lv_tick_elaps(lastHome) >= 200) {          // 5x per second is plenty
+            lastHome = lv_tick_get();
+            updateHome();
+        }
+    } else if (lv_screen_active() == fieldScreen) {
+        if (lv_tick_elaps(lastField) >= 250) {
+            lastField = lv_tick_get();
+            updateField();
         }
     }
-    lv_label_set_text(cascadeLabel, buf);
-    snprintf(buf, sizeof(buf), "Lift: %s  raw: %ld mm  bad: %d",
-             liftStopReason, static_cast<long>(cascadeRawMm), cascadeBadReads);
-    lv_label_set_text(liftDebugLabel, buf);
-    char history[(LIFT_HISTORY_SIZE > RESET_LOG_SIZE ? LIFT_HISTORY_SIZE : RESET_LOG_SIZE) * 52];
-    history[0] = '\0';
-    if (SCREEN_SHOW_RESETS) {
-        for (int i = 0; i < RESET_LOG_SIZE; ++i) {
-            if (resetLog[i][0] == '\0') break;
-            std::strcat(history, resetLog[i]);
-            std::strcat(history, "\n");
-        }
-    } else {
-        for (int i = 0; i < LIFT_HISTORY_SIZE; ++i) {
-            if (liftHistory[i][0] == '\0') break;
-            std::strcat(history, liftHistory[i]);
-            std::strcat(history, "\n");
-        }
-    }
-    lv_label_set_text(liftHistoryLabel, history);
-    const double clawTemp = claw_motor.get_temperature();
-    snprintf(buf, sizeof(buf), "Claw: %.0f C  %s%s", clawTemp == PROS_ERR_F ? 0.0 : clawTemp, clawStatus,
-             clawTemp != PROS_ERR_F && clawTemp >= 55 ? "  HOT" : "");
-    lv_label_set_text(clawLabel, buf);
 }
 
 // ========================================================================
