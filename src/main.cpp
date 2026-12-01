@@ -55,6 +55,7 @@ ASSET(example_txt); // '.' replaced with "_" to make c++ happy
 
 
 void  autonomous() {
+    uiRecordPathStart(selectedAuton);   // red "last run" line on the auton map
 
     switch (selectedAuton) {
 
@@ -86,6 +87,7 @@ void  autonomous() {
             autons.skillsAuton(); // fallback
             break;
     }
+    uiRecordPathStop();
 }
 void opcontrol() {
     driver.startPeriod();
