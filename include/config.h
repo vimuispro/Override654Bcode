@@ -40,7 +40,6 @@ extern pros::Rotation cascadeEnc;   // rotation sensor on the cascade winch (por
 extern lemlib::TrackingWheel vertical;
 
 // extra motors
-extern pros::Motor intake_motor;
 extern pros::Motor toggle_motor;
 extern pros::Motor claw_motor;
 
