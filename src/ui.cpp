@@ -101,7 +101,7 @@ void buildHomeScreen() {
     lv_obj_set_style_bg_color(homeScreen, lv_color_hex(C_BG), 0);
 
     topPose = text(homeScreen, 6, 3, &lv_font_montserrat_14, C_TEXT);
-    topRight = text(homeScreen, 262, 3, &lv_font_montserrat_14, C_DIM);
+    topRight = text(homeScreen, 250, 3, &lv_font_montserrat_14, C_DIM);
 
     // sensors
     lv_obj_t* left = panel(homeScreen, 4, 22, 236, 214);
@@ -149,9 +149,12 @@ static void setRow(int row, uint32_t color, const char* t) {
 
 // motor group row: all plugged in? hottest temperature?
 static void motorRow(int row, const char* name, const std::vector<std::int8_t>& ports,
-                     const std::vector<double>& temps, const char* extra) {
+                     const std::vector<double>& temps, const std::vector<std::int32_t>& milliamps,
+                     const char* extra) {
     char missing[32] = "";
     double hottest = 0;
+    double amps = 0;   // total current draw of the group
+    for (std::int32_t ma : milliamps) if (ma != PROS_ERR && ma > 0) amps += ma / 1000.0;
     for (std::size_t i = 0; i < ports.size(); ++i) {
         if (!plugged(ports[i], pros::c::E_DEVICE_MOTOR)) {
             char p[6];
@@ -166,7 +169,7 @@ static void motorRow(int row, const char* name, const std::vector<std::int8_t>& 
         std::snprintf(t, sizeof(t), "%s  MISSING %s", name, missing);
         setRow(row, C_BAD, t);
     } else {
-        std::snprintf(t, sizeof(t), "%s  %.0f C%s", name, hottest, extra);
+        std::snprintf(t, sizeof(t), "%s  %.0f C  %.1f A%s", name, hottest, amps, extra);
         setRow(row, hottest >= 55 ? C_BAD : hottest >= 45 ? C_WARN : C_OK, t);
     }
 }
@@ -219,14 +222,20 @@ static void updateSensors() {
     std::vector<double> driveTemps = leftMotors.get_temperature_all();
     std::vector<double> rightTemps = rightMotors.get_temperature_all();
     driveTemps.insert(driveTemps.end(), rightTemps.begin(), rightTemps.end());
-    motorRow(ROW_DRIVE, "Drive", drivePorts, driveTemps, "");
-    motorRow(ROW_LIFT_MTR, "Lift motors", cascadeMotors.get_port_all(), cascadeMotors.get_temperature_all(), "");
+    std::vector<std::int32_t> driveAmps = leftMotors.get_current_draw_all();
+    std::vector<std::int32_t> rightAmps = rightMotors.get_current_draw_all();
+    driveAmps.insert(driveAmps.end(), rightAmps.begin(), rightAmps.end());
+    motorRow(ROW_DRIVE, "Drive", drivePorts, driveTemps, driveAmps, "");
+    motorRow(ROW_LIFT_MTR, "Lift motors", cascadeMotors.get_port_all(), cascadeMotors.get_temperature_all(),
+             cascadeMotors.get_current_draw_all(), "");
     char clawExtra[24];
     std::snprintf(clawExtra, sizeof(clawExtra), "  %s", clawStatus);
-    motorRow(ROW_CLAW, "Claw", {static_cast<std::int8_t>(claw_motor.get_port())}, {claw_motor.get_temperature()}, clawExtra);
+    motorRow(ROW_CLAW, "Claw", {static_cast<std::int8_t>(claw_motor.get_port())}, {claw_motor.get_temperature()},
+             {claw_motor.get_current_draw()}, clawExtra);
     motorRow(ROW_OTHER, "Intake+toggle",
              {static_cast<std::int8_t>(intake_motor.get_port()), static_cast<std::int8_t>(toggle_motor.get_port())},
-             {intake_motor.get_temperature(), toggle_motor.get_temperature()}, "");
+             {intake_motor.get_temperature(), toggle_motor.get_temperature()},
+             {intake_motor.get_current_draw(), toggle_motor.get_current_draw()}, "");
 }
 
 static void updateHome() {
@@ -234,8 +243,11 @@ static void updateHome() {
     const lemlib::Pose pose = chassis.getPose();
     std::snprintf(t, sizeof(t), "X %.1f   Y %.1f   H %.1f", pose.x, pose.y, pose.theta);
     setText(topPose, t);
-    std::snprintf(t, sizeof(t), "Bat %d%%   Auton: %s",
-                  static_cast<int>(pros::battery::get_capacity()), autonName(selectedAuton));
+    // total current the whole robot is drawing from the battery
+    const std::int32_t batteryMa = pros::battery::get_current();
+    std::snprintf(t, sizeof(t), "Bat %d%% %.1fA  Auton: %s",
+                  static_cast<int>(pros::battery::get_capacity()),
+                  batteryMa == PROS_ERR ? 0.0 : std::abs(batteryMa) / 1000.0, autonName(selectedAuton));
     setText(topRight, t);
 
     updateSensors();
