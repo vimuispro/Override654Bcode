@@ -106,6 +106,17 @@ void addLiftHistoryLine(const char* text);   // put any text line at the top of 
 void clearLiftHistory();
 extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)
 
+// ---- Distance reset log (brain screen + PROS terminal) ----
+// One line per distanceReset(), newest on top, e.g.
+//   "#3 L X -46.2 (+0.8)  B Y -60.1 (-0.3)"   = new value (how much it changed)
+//   "#4 L jump 9.1  B off"                    = left skipped (would move 9.1"), back not used
+// Skip reasons: noread (no valid reading), far (>80"), angle (not facing a wall), jump (> 8" change)
+// The log area shows either this or the lift history:
+constexpr bool SCREEN_SHOW_RESETS = true;    // false = show the lift history instead
+constexpr int  RESET_LOG_SIZE = 6;
+extern char resetLog[RESET_LOG_SIZE][48];
+void addResetLogLine(const char* text);
+
 
 
 

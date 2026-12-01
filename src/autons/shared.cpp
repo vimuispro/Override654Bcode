@@ -1,6 +1,7 @@
 #include "autons.h"
 #include "config.h"   // gives access to motors, pistons, sensors
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 Autons::Autons(lemlib::Chassis* chassis)
@@ -329,7 +330,10 @@ static double degToRad(double d) { return d * M_PI / 180.0; }
 
 // Works out the new X or Y from one sensor. Returns false if it can't be trusted.
 static bool distanceFix(pros::Distance& sensor, const DistanceSensorMount& mount,
-                        const lemlib::Pose& pose, bool& fixesX, double& value) {
+                        const lemlib::Pose& pose, bool& fixesX, double& value,
+                        const char*& why, double& reading) {
+    why = "";
+    reading = 0;
     // average a few readings
     double sum = 0;
     int count = 0;
@@ -341,9 +345,9 @@ static bool distanceFix(pros::Distance& sensor, const DistanceSensorMount& mount
         if (valid) { sum += mm / 25.4; ++count; }
         pros::delay(15);
     }
-    if (count == 0) return false;
-    const double reading = sum / count;
-    if (reading > DR_MAX_RANGE) return false;
+    if (count == 0) { why = "noread"; return false; }
+    reading = sum / count;
+    if (reading > DR_MAX_RANGE) { why = "far"; return false; }
 
     // LemLib heading: 0 = +Y, 90 = +X (clockwise)
     const double h = degToRad(pose.theta);
@@ -361,33 +365,68 @@ static bool distanceFix(pros::Distance& sensor, const DistanceSensorMount& mount
         const double wall = dirX > 0 ? FIELD_WALL : -FIELD_WALL;
         value = wall - reading * dirX - offX;
         fixesX = true;
-        return std::fabs(value - pose.x) <= DR_MAX_CORRECTION;
+        if (std::fabs(value - pose.x) > DR_MAX_CORRECTION) { why = "jump"; return false; }
+        return true;
     }
     if (std::fabs(dirY) >= minCos) {
         // facing the +Y or -Y wall
         const double wall = dirY > 0 ? FIELD_WALL : -FIELD_WALL;
         value = wall - reading * dirY - offY;
         fixesX = false;
-        return std::fabs(value - pose.y) <= DR_MAX_CORRECTION;
+        if (std::fabs(value - pose.y) > DR_MAX_CORRECTION) { why = "jump"; return false; }
+        return true;
     }
+    why = "angle";
     return false;  // pointing at a corner / at an angle
 }
 
+// Describes one sensor's result for the reset log, e.g. "X -46.2 (+0.8)" or "jump 9.1".
+static void describeFix(char* out, std::size_t size, bool used, bool ok, bool fixesX, double value,
+                        double before, const char* why, double reading) {
+    if (!used) {
+        std::snprintf(out, size, "off");
+    } else if (ok) {
+        std::snprintf(out, size, "%s %.1f (%+.1f)", fixesX ? "X" : "Y", value, value - before);
+    } else if (why[0] == 'j') {
+        std::snprintf(out, size, "jump %.1f", value - before);
+    } else {
+        std::snprintf(out, size, "%s", why);
+    }
+    (void)reading;
+}
+
 int Autons::distanceReset(bool useLeft, bool useBack) {
-    lemlib::Pose pose = chassis->getPose();
+    static int resetNumber = 0;
+    ++resetNumber;
+    const lemlib::Pose start = chassis->getPose();
+    lemlib::Pose pose = start;
     int used = 0;
 
-    bool fixesX = false;
-    double value = 0;
-    if (useLeft && distanceFix(left_distance, LEFT_DISTANCE_MOUNT, pose, fixesX, value)) {
-        (fixesX ? pose.x : pose.y) = value;
-        ++used;
-    }
-    if (useBack && distanceFix(back_distance, BACK_DISTANCE_MOUNT, pose, fixesX, value)) {
-        (fixesX ? pose.x : pose.y) = value;
-        ++used;
-    }
+    bool leftX = false, backX = false;
+    double leftValue = 0, backValue = 0, leftReading = 0, backReading = 0;
+    const char* leftWhy = "";
+    const char* backWhy = "";
+    bool leftOk = false, backOk = false;
 
+    if (useLeft) {
+        leftOk = distanceFix(left_distance, LEFT_DISTANCE_MOUNT, pose, leftX, leftValue, leftWhy, leftReading);
+        if (leftOk) { (leftX ? pose.x : pose.y) = leftValue; ++used; }
+    }
+    if (useBack) {
+        backOk = distanceFix(back_distance, BACK_DISTANCE_MOUNT, pose, backX, backValue, backWhy, backReading);
+        if (backOk) { (backX ? pose.x : pose.y) = backValue; ++used; }
+    }
     if (used > 0) chassis->setPose(pose.x, pose.y, pose.theta);
+
+    // log it (screen + terminal)
+    char leftText[20], backText[20], line[48];
+    describeFix(leftText, sizeof(leftText), useLeft, leftOk, leftX, leftValue,
+                leftX ? start.x : start.y, leftWhy, leftReading);
+    describeFix(backText, sizeof(backText), useBack, backOk, backX, backValue,
+                backX ? start.x : start.y, backWhy, backReading);
+    std::snprintf(line, sizeof(line), "#%d L %s  B %s", resetNumber, leftText, backText);
+    addResetLogLine(line);
+    std::printf("reset #%d at (%.1f, %.1f, %.0f deg): L %s (read %.1f in)  B %s (read %.1f in)\n",
+                resetNumber, start.x, start.y, start.theta, leftText, leftReading, backText, backReading);
     return used;
 }
