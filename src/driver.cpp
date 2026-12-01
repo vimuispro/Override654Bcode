@@ -112,11 +112,6 @@ void DriverControl::update() {
   
 
 
-    if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_L2)){
-        intake_motor.move(127);
-    } else {
-        intake_motor.move(0);
-    }
     pros::delay(25);
 
     if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
