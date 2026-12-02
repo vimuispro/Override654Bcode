@@ -14,7 +14,7 @@ liftTo(0);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3);
@@ -37,7 +37,7 @@ chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3); 
@@ -81,7 +81,7 @@ pushFor(-127, -127, 200);
 
 //matchload 4th pin+cup right
 liftTo(0, 2000, false);
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
+chassis->moveToPoint(-50, -57, 1000, {.forwards = false, .maxSpeed = 100}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
@@ -132,13 +132,22 @@ liftTo(3);
 
 //score 6th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(25.1, 2000, false);
-chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 100}, false);
+liftTo(31.3, 3000, false);
+chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 80}, false);
 pushFor(50, 50, 200);
-liftTo(21.4);
+liftTo(28.1);
 openClaw();
-pushFor(-127, -127, 100);
 
+//do 7th if theres enough time
+//scofre 7th
+
+//go toggle
+pushFor(-127, -127, 100);
+liftTo(0, 3000, false);
+chassis->moveToPoint(-30, -47, 1000, {.forwards = false}, false);
+chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
+chassis->moveToPoint(0, -80, 3000, {.forwards = false}, false);
+toggle(2);
 }
 
 

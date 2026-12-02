@@ -31,7 +31,7 @@ void Autons::auton4(){
 
     closeClaw(0);
     chassis->moveToPoint(-25, -25, 1000, {.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 1}, true);
-    chassis->turnToHeading(270, 1000, { .earlyExitRange = 2}, true); 
+    //chassis->turnToHeading(270, 1000, { .earlyExitRange = 2}, true); 
     liftTo(11.2);
     chassis->moveToPoint(-41.2, -23.8, 2000, {.minSpeed = 80}, false);
     
@@ -45,13 +45,14 @@ void Autons::auton4(){
 
     chassis->setPose(-41, -23, chassis->getPose().theta);
     liftTo(0);
-    liftTo(6.1, 2000, false);
     chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
-    chassis->moveToPoint(-23, -2, 1000, {.maxSpeed = 90}, false);
+    liftTo(6.2, 2000, false);
+    openClaw();
+    chassis->moveToPoint(-23, -2, 1000, {.maxSpeed = 80}, false);
     closeClaw();
-    liftTo(11, 2000, false);
+    liftTo(10, 2000, false);
     closeClaw();
-    chassis->moveToPoint(-23, -31, 2000, { .maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 5}, false);
+    chassis->moveToPoint(-23, -31, 2000, { .maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, false);
     chassis->moveToPoint(-23, -47, 1000, { .maxSpeed = 50}, false);
 
     closeClaw();
@@ -63,7 +64,7 @@ void Autons::auton4(){
     chassis->setPose(-23, -41, chassis->getPose().theta);
     chassis->moveToPoint(-23, -23, 2000, { .forwards = false}, true);
     chassis->moveToPoint(-35, -35, 1000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, true);
-    chassis->moveToPoint(-43, -43, 2000, {.maxSpeed = 50}, false);
+    chassis->moveToPoint(-44, -42, 2000, {.maxSpeed = 50}, false);
     closeClaw();
     liftTo(11.2, 2000, false);
     chassis->moveToPoint(-27, -48, 2000, { .maxSpeed = 90}, false);
