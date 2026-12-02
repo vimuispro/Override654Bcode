@@ -256,7 +256,11 @@ void Autons::updateClaw() {
                 clawState = 2;
                 clawStatus = "holding";
             } else {
-                claw_motor.move(0);                  // open: stop pushing (brake mode holds it)
+                // open: stop pushing. BRAKE (not HOLD) - HOLD kept fighting the open stop /
+                // rubber bands and pulled ~1.2 A the whole time the claw sat open; BRAKE
+                // still resists being moved but draws no battery current.
+                claw_motor.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+                claw_motor.move(0);
                 claw_motor.brake();
                 clawState = 0;
                 clawStatus = "open";
