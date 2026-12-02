@@ -96,26 +96,6 @@ static const AutonPathPoint path_auton3[] = {
     {-60.0f, 0.0f},
     {-47.0f, 23.0f},
 };
-static const AutonPathPoint path_auton4[] = {
-    {-61.648f, -0.646f},
-    {-47.5f, -18.193f},
-    {-50.0f, -17.6f},
-    {-47.0f, -5.0f},
-    {-28.478f, -20.31f},
-    {-27.0f, -21.0f},
-    {-25.0f, -25.0f},
-    {-41.2f, -23.8f},
-    {-41.0f, -23.0f},
-    {-23.0f, -23.0f},
-    {-23.0f, -1.0f},
-    {-23.0f, -31.0f},
-    {-23.0f, -47.0f},
-    {-23.0f, -41.0f},
-    {-23.0f, -23.0f},
-    {-38.0f, -38.0f},
-    {-43.0f, -43.0f},
-    {-23.0f, -47.0f},
-};
 
 AutonPath getAutonPath(AutonMode mode) {
     switch (mode) {
@@ -124,7 +104,6 @@ AutonPath getAutonPath(AutonMode mode) {
         case AUTON_auton1: return {path_auton1, 13};
         case AUTON_auton2: return {path_auton2, 14};
         case AUTON_auton3: return {path_auton3, 19};
-        case AUTON_auton4: return {path_auton4, 18};
         default: return {nullptr, 0};
     }
 }

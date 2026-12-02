@@ -88,16 +88,13 @@ static lv_obj_t* rowText[ROW_COUNT];
 static lv_obj_t* logLabel;
 static lv_obj_t* resetsTab;
 static lv_obj_t* liftTab;
-static lv_obj_t* timeTab;
-enum { TAB_RESETS, TAB_LIFT, TAB_TIME };
-static int logTab = SCREEN_SHOW_RESETS ? TAB_RESETS : TAB_LIFT;
+static bool logShowsResets = SCREEN_SHOW_RESETS;
 static lv_obj_t* cascadeLabel;
 static lv_obj_t* liftLabel;
 
 static void styleTabs() {
-    lv_obj_set_style_bg_color(resetsTab, lv_color_hex(logTab == TAB_RESETS ? C_ACCENT : 0x33333D), 0);
-    lv_obj_set_style_bg_color(liftTab, lv_color_hex(logTab == TAB_LIFT ? C_ACCENT : 0x33333D), 0);
-    lv_obj_set_style_bg_color(timeTab, lv_color_hex(logTab == TAB_TIME ? C_ACCENT : 0x33333D), 0);
+    lv_obj_set_style_bg_color(resetsTab, lv_color_hex(logShowsResets ? C_ACCENT : 0x33333D), 0);
+    lv_obj_set_style_bg_color(liftTab, lv_color_hex(logShowsResets ? 0x33333D : C_ACCENT), 0);
 }
 
 void buildHomeScreen() {
@@ -125,12 +122,10 @@ void buildHomeScreen() {
 
     // log
     lv_obj_t* right = panel(homeScreen, 244, 22, 232, 172);
-    resetsTab = smallButton(right, 6, 4, 68, 22, "Resets");
-    liftTab = smallButton(right, 78, 4, 68, 22, "Lift");
-    timeTab = smallButton(right, 150, 4, 68, 22, "Time");
-    lv_obj_add_event_cb(resetsTab, [](lv_event_t*) { logTab = TAB_RESETS; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
-    lv_obj_add_event_cb(liftTab, [](lv_event_t*) { logTab = TAB_LIFT; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
-    lv_obj_add_event_cb(timeTab, [](lv_event_t*) { logTab = TAB_TIME; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
+    resetsTab = smallButton(right, 6, 4, 70, 22, "Resets");
+    liftTab = smallButton(right, 80, 4, 70, 22, "Lift");
+    lv_obj_add_event_cb(resetsTab, [](lv_event_t*) { logShowsResets = true; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(liftTab, [](lv_event_t*) { logShowsResets = false; styleTabs(); }, LV_EVENT_CLICKED, nullptr);
     styleTabs();
     logLabel = text(right, 6, 31, &lv_font_montserrat_10, C_TEXT);
     cascadeLabel = text(right, 6, 136, &lv_font_montserrat_10, C_TEXT);
@@ -258,35 +253,14 @@ static void updateHome() {
     // log tab
     char log[8 * 52];
     log[0] = '\0';
-    if (logTab == TAB_TIME) {
-        // total + the 6 slowest steps of the last auton
-        const int n = lapCount();
-        if (n == 0) {
-            std::strcpy(log, "no timed steps yet\nadd lap(\"name\") in the auton");
-        } else {
-            std::snprintf(log, sizeof(log), "Total %.1f s, slowest steps:\n", lapTotalSeconds());
-            bool used[LAP_MAX] = {};
-            for (int k = 0; k < 6 && k < n; ++k) {
-                int best = -1;
-                for (int i = 0; i < n; ++i)
-                    if (!used[i] && (best < 0 || lapSeconds(i) > lapSeconds(best))) best = i;
-                used[best] = true;
-                char line[52];
-                std::snprintf(line, sizeof(line), "%.2f s  #%d %s\n", lapSeconds(best), best + 1, lapName(best));
-                std::strncat(log, line, sizeof(log) - std::strlen(log) - 1);
-            }
-        }
-    } else {
-        const bool resets = logTab == TAB_RESETS;
-        const int n = resets ? RESET_LOG_SIZE : LIFT_HISTORY_SIZE;
-        for (int i = 0; i < n; ++i) {
-            const char* line = resets ? resetLog[i] : liftHistory[i];
-            if (line[0] == '\0') break;
-            std::strcat(log, line);
-            std::strcat(log, "\n");
-        }
-        if (log[0] == '\0') std::strcpy(log, resets ? "no resets yet" : "no lift moves yet");
+    const int n = logShowsResets ? RESET_LOG_SIZE : LIFT_HISTORY_SIZE;
+    for (int i = 0; i < n; ++i) {
+        const char* line = logShowsResets ? resetLog[i] : liftHistory[i];
+        if (line[0] == '\0') break;
+        std::strcat(log, line);
+        std::strcat(log, "\n");
     }
+    if (log[0] == '\0') std::strcpy(log, logShowsResets ? "no resets yet" : "no lift moves yet");
     setText(logLabel, log);
 
     const double h = getCascadeHeight();

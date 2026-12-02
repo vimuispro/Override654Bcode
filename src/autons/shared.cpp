@@ -197,64 +197,10 @@ void Autons::closeClaw(int waitMs) {
     if (waitMs > 0) pros::delay(waitMs);  // let it actually grip before lifting / driving
 }
 
-// ---- contact detection ----
-// "Stopped" = the tracking wheel says the robot isn't moving AND the IMU says it isn't turning.
-// (Drive motor speed can't be used: the wheels can spin/slip against a goal.)
-static const double CONTACT_SPEED_IN_S   = 2.0;   // slower than this = not moving
-static const double CONTACT_TURN_DEG_S   = 15.0;  // slower than this = not turning
-static const int    CONTACT_STILL_MS     = 80;    // ...for this long
-static const int    CONTACT_MIN_MS       = 150;   // pushFor: always push at least this long
-static const double TRACKING_WHEEL_IN    = 2.0;   // tracking wheel diameter (inches)
-
-static bool robotStill() {
-    const std::int32_t centiDegPerSec = verticalEnc.get_velocity();
-    if (centiDegPerSec == PROS_ERR) return false;
-    const double inPerSec = std::fabs(centiDegPerSec / 100.0 / 360.0 * M_PI * TRACKING_WHEEL_IN);
-    const pros::imu_gyro_s_t g = imu.get_gyro_rate();
-    const double turn = std::fmax(std::fabs(g.x), std::fmax(std::fabs(g.y), std::fabs(g.z)));
-    if (g.x == PROS_ERR_F) return inPerSec < CONTACT_SPEED_IN_S;
-    return inPerSec < CONTACT_SPEED_IN_S && turn < CONTACT_TURN_DEG_S;
-}
-
-void Autons::pushFor(int leftPower, int rightPower, int ms, bool stopOnContact) {
+void Autons::pushFor(int leftPower, int rightPower, int ms) {
     chassis->tank(leftPower, rightPower, true);
-    const std::uint32_t start = pros::millis();
-    std::uint32_t stillSince = 0;
-    while (pros::millis() - start < static_cast<std::uint32_t>(ms)) {
-        if (stopOnContact && pros::millis() - start >= static_cast<std::uint32_t>(CONTACT_MIN_MS)) {
-            if (!robotStill()) {
-                stillSince = 0;
-            } else if (stillSince == 0) {
-                stillSince = pros::millis();
-            } else if (pros::millis() - stillSince >= static_cast<std::uint32_t>(CONTACT_STILL_MS)) {
-                break;   // pushed up against it: no need to keep pushing
-            }
-        }
-        pros::delay(10);
-    }
+    pros::delay(ms);
     chassis->tank(0, 0, true);
-}
-
-bool Autons::waitUntilStopped(int maxMs) {
-    const std::uint32_t start = pros::millis();
-    std::uint32_t stillSince = 0;
-    bool moved = false;
-    while (chassis->isInMotion() && pros::millis() - start < static_cast<std::uint32_t>(maxMs)) {
-        if (!robotStill()) {
-            moved = true;
-            stillSince = 0;
-        } else if (moved) {
-            if (stillSince == 0) {
-                stillSince = pros::millis();
-            } else if (pros::millis() - stillSince >= static_cast<std::uint32_t>(CONTACT_STILL_MS)) {
-                chassis->cancelMotion();   // hit something: end the move now
-                return true;
-            }
-        }
-        pros::delay(10);
-    }
-    chassis->waitUntilDone();
-    return false;
 }
 
 void Autons::startClawMove(int power) {
