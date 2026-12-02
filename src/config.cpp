@@ -45,6 +45,33 @@ void addResetLogLine(const char* text) {
     std::snprintf(resetLog[0], sizeof(resetLog[0]), "%s", text);
 }
 
+static char          lapNames[LAP_MAX][24];
+static double        lapDurations[LAP_MAX];
+static int           lapsDone = 0;
+static std::uint32_t lapStartMs = 0;
+static std::uint32_t lapLastMs = 0;
+
+void lapStart() {
+    lapsDone = 0;
+    lapStartMs = lapLastMs = pros::millis();
+}
+
+void lap(const char* name) {
+    const std::uint32_t now = pros::millis();
+    if (lapsDone < LAP_MAX) {
+        std::snprintf(lapNames[lapsDone], sizeof(lapNames[lapsDone]), "%s", name);
+        lapDurations[lapsDone] = (now - lapLastMs) / 1000.0;
+        ++lapsDone;
+    }
+    std::printf("[%5.2f s] +%.2f s  %s\n", (now - lapStartMs) / 1000.0, (now - lapLastMs) / 1000.0, name);
+    lapLastMs = now;
+}
+
+int lapCount() { return lapsDone; }
+double lapSeconds(int i) { return lapDurations[i]; }
+const char* lapName(int i) { return lapNames[i]; }
+double lapTotalSeconds() { return (lapLastMs - lapStartMs) / 1000.0; }
+
 void clearLiftHistory() {
     for (int i = 0; i < LIFT_HISTORY_SIZE; ++i) liftHistory[i][0] = '\0';
 }
