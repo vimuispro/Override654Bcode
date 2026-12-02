@@ -12,7 +12,7 @@ void Autons::auton4(){
     liftTo(5.8, 2000, false);
     toggle(2);
     
-    //chassis->moveToPoint(-45, -8.6, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
+    chassis->moveToPoint(-45, -8.6, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
     chassis->moveToPoint(-47.5, -18.193, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 
     pushFor(80, 80, 500);  // square up on the goal
@@ -20,7 +20,7 @@ void Autons::auton4(){
     liftTo(0);
     openClaw(0);
 
-    chassis->setPose(-50, -17.6, chassis->getPose().theta);
+    chassis->setPose(-47, -18.6, chassis->getPose().theta);
     
     chassis->moveToPoint(-47, -5, 900, { .forwards = false, .maxSpeed = 100, .minSpeed = 80}, true);
     
@@ -42,15 +42,19 @@ void Autons::auton4(){
     pushFor(10, 120, 300);
     waitUntilLiftDone();
     openClaw(0);
+
     chassis->setPose(-41, -23, chassis->getPose().theta);
     liftTo(0);
-    liftTo(6, 2000, false);
+    liftTo(6.1, 2000, false);
     chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
-    chassis->moveToPoint(-23, -1, 1000, {}, false);
+    chassis->moveToPoint(-23, -2, 1000, {.maxSpeed = 90}, false);
     closeClaw();
     liftTo(11, 2000, false);
+    closeClaw();
     chassis->moveToPoint(-23, -31, 2000, { .maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 5}, false);
     chassis->moveToPoint(-23, -47, 1000, { .maxSpeed = 50}, false);
+
+    closeClaw();
     pushFor(100, 100, 200);
     liftTo(0, 2000, false);
     waitUntilLiftDone();
@@ -58,11 +62,11 @@ void Autons::auton4(){
     
     chassis->setPose(-23, -41, chassis->getPose().theta);
     chassis->moveToPoint(-23, -23, 2000, { .forwards = false}, true);
-    chassis->moveToPoint(-38, -38, 2000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, false);
+    chassis->moveToPoint(-35, -35, 1000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, true);
     chassis->moveToPoint(-43, -43, 2000, {.maxSpeed = 50}, false);
     closeClaw();
     liftTo(11.2, 2000, false);
-    chassis->moveToPoint(-23, -47, 2000, { .maxSpeed = 90}, false);
+    chassis->moveToPoint(-27, -48, 2000, { .maxSpeed = 90}, false);
     liftTo(7.9);
     openClaw();
 

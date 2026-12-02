@@ -8,31 +8,30 @@
 //-----------------------------------------------------------SKILLS AUTON--------------------------------------------
 void Autons::skillsAuton() {
 
-rightSideOpening();  // same start as auton2 (shared.cpp)
-
-//matchload 1st pin+cup
-liftTo(0, 2000, false);
-chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
-chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
+auton4();
+liftTo(0);
+//matchload 1st pin+cup left
+chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
-liftTo(3);  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
+liftTo(3);
+ // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
-//score 1st pin+cup
+//score 1st pin+cup left
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(25.1, 5000, false); 
+liftTo(18, 5000, false); 
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left 
 chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 70}, false);
-liftTo(21.4, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(14.7, 5000);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 
 
-//matchload 2nd pin+cup
+//matchload 2nd pin+cup left
 liftTo(0, 5000, false);
 chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
@@ -44,55 +43,43 @@ closeClaw();
 liftTo(3); 
  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
-//score 2nd pin+cup
+//score 2nd pin+cup left
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(31.3, 5000, false); 
+liftTo(25.1, 5000, false); 
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor only
-chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 60}, false);
-liftTo(27.5, 5000); 
+chassis->moveToPoint(-50, -25, 3000, {.maxSpeed = 70}, false);
+liftTo(21.4, 5000); 
 pros::delay(100);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 pushFor(-127, -127, 200);
 
-//matchload pin
-liftTo(0, 2000, false);
+
+//matchload 3rd pin+cup left
+liftTo(0, 5000, false);
 chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
-closeClaw(500);
-liftTo(3);
-
-//score pin
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(5.8, 2000, false);
-chassis->moveToPoint(-33, -47, 1000, {.minSpeed = 50}, false);
-pushFor(80, 80, 200);
-liftTo(0);
-openClaw();
-
-//matchload 3rd pin+cup
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
-waitUntilLiftDone();
 closeClaw();
-liftTo(3);
+liftTo(3); 
 
-//score 3rd pin+cup
+
+
+//score 3rd pin+cup left
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(11.2, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 120}, false);
-pushFor(50, 50, 200);
-liftTo(7.9);
+liftTo(31.3, 5000, false); 
+chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor only
+chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 60}, false);
+liftTo(27.5, 5000);
+pushFor(127, 127, 500);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
-pushFor(-127, -127, 100);
+pushFor(-127, -127, 200);
 
-//matchload 4th pin+cup
+//matchload 4th pin+cup right
 liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
@@ -102,7 +89,7 @@ waitUntilLiftDone();
 closeClaw();
 liftTo(3);
 
-//score 4th pin+cup
+//score 4th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(18, 2000, false);
 chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 100}, false);
@@ -111,7 +98,7 @@ liftTo(14.7);
 openClaw();
 pushFor(-127, -127, 100);
 
-//matchload 5th pin+cup
+//matchload 5th pin+cup right
 liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
@@ -121,7 +108,7 @@ waitUntilLiftDone();
 closeClaw();
 liftTo(3);
 
-//score 5th pin+cup
+//score 5th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(25.1, 2000, false);
 chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 70}, false);
@@ -129,6 +116,26 @@ pushFor(50, 50, 200);
 liftTo(21.4);
 openClaw();
 pushFor(-127, -127, 100);
+
+//matchload 6th pin+cup right
+liftTo(0, 2000, false);
+chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(true, false);  // left sensor faces the south wall here
+chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+waitUntilLiftDone();
+closeClaw();
+liftTo(3);
+
+//score 6th pin+cup right
+chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
+liftTo(25.1, 2000, false);
+chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 70}, false);
+pushFor(50, 50, 200);
+liftTo(21.4);
+openClaw();
+pushFor(-127, -127, 100);
+
 }
 
 
@@ -148,6 +155,17 @@ pushFor(-127, -127, 100);
 
 
 /*
+liftTo(0, 2000, false);
+chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
+chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
+chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
+chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+waitUntilLiftDone();
+closeClaw();
+liftTo(3); 
+
+//old old olsdo stuffff--------------------------------------------------------
 struct PinCycle {
     double liftHeight;
     int liftTimeout;
