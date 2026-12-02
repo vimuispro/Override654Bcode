@@ -1,111 +1,72 @@
-#include "autons.h"
+#include "lemlib/api.hpp"
+#include "driver.h"
 #include "config.h"
-#include <cstdio>
-#include <cmath>
-#include <vector>
+#include "autons.h"
+#include "ui.h"
+#include "main.h"
 
-// ---- Measure CASCADE_INCHES_PER_DEG ----
-// Raises the lift at steady power and records (rotation sensor degrees, distance sensor height)
-// pairs, then fits a straight line: height = k * degrees + b. Shows k on the brain screen.
-static void measureInchesPerDegree(Autons& autons) {
-    clearLiftHistory();
-    liftHistoryPaused = true;
-    addLiftHistoryLine("Measuring inches per degree...");
-    autons.liftTo(0, 3000);
-    pros::delay(500);
+void Autons::auton4(){
+    closeClaw(0); // close claw on the preload; it keeps closing while the robot starts moving
 
-    std::vector<double> degs, heights;
-    const std::uint32_t start = pros::millis();
-    cascadeMotors.move(-100);   // up (negative = up)
-    while (pros::millis() - start < 4000) {
-        const double h = getCascadeDistanceHeight();
-        const std::int32_t centiDeg = cascadeEnc.get_position();
-        const bool goodDistance = cascadeRawMm != PROS_ERR && cascadeRawMm > 0 && cascadeRawMm < 9999;
-        // skip the bottom inch and a half: the winch is still taking up slack there
-        if (centiDeg != PROS_ERR && goodDistance && h > CASCADE_MIN_HEIGHT_INCHES + 1.5) {
-            degs.push_back(centiDeg / 100.0);
-            heights.push_back(h);
-        }
-        if (h >= CASCADE_MAX_HEIGHT_INCHES - 6) break;   // stop well before the top
-        pros::delay(20);
-    }
-    cascadeMotors.brake();
+    chassis->setPose(-61.648, -0.646, 90);
+    liftTo(5.8, 2000, false);
+    toggle(2);
+    
+    //chassis->moveToPoint(-45, -8.6, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
+    chassis->moveToPoint(-47.5, -18.193, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 
-    const int n = static_cast<int>(degs.size());
-    char line[48];
-    if (n < 20) {
-        std::snprintf(line, sizeof(line), "Not enough data (%d). Check port 3", n);
-        addLiftHistoryLine(line);
-        std::printf("%s\n", line);
-    } else {
-        // least squares line fit
-        double sx = 0, sy = 0, sxx = 0, sxy = 0;
-        for (int i = 0; i < n; ++i) {
-            sx += degs[i]; sy += heights[i]; sxx += degs[i] * degs[i]; sxy += degs[i] * heights[i];
-        }
-        const double k = (n * sxy - sx * sy) / (n * sxx - sx * sx);
-        const double b = (sy - k * sx) / n;
-        double maxErr = 0;
-        for (int i = 0; i < n; ++i) maxErr = std::fmax(maxErr, std::fabs(heights[i] - (k * degs[i] + b)));
+    pushFor(80, 80, 500);  // square up on the goal
 
-        std::snprintf(line, sizeof(line), "k = %.6f in/deg", k);
-        addLiftHistoryLine(line);
-        std::printf("%s\n", line);
-        std::snprintf(line, sizeof(line), "fit: %d points, max error %.2f in", n, maxErr);
-        addLiftHistoryLine(line);
-        std::printf("%s\n", line);
-        addLiftHistoryLine("Put k in CASCADE_INCHES_PER_DEG");
-    }
+    liftTo(0);
+    openClaw(0);
 
-    autons.liftTo(0, 3000);
-    liftHistoryPaused = false;
-}
+    chassis->setPose(-50, -17.6, chassis->getPose().theta);
+    
+    chassis->moveToPoint(-47, -5, 900, { .forwards = false, .maxSpeed = 100, .minSpeed = 80}, true);
+    
+    // fast approach, then exit 20" out and finish slowly
+    // (earlyExitRange does nothing without minSpeed, so before this the move just ran out its 500ms timeout)
+    chassis->moveToPoint(-28.478, -20.31, 1000, {.minSpeed = 50, .earlyExitRange = 20}, true);
+    chassis->moveToPoint(-27, -21, 1000, {.maxSpeed = 60}, false);
 
-//-----------------------------------------------------------A4: Lift accuracy test-----------------------------------------
-// Runs the lift to each height in TEST_HEIGHTS and shows, for each one, on the brain screen
-// (and the PROS terminal):
-//   "20.0: end 20.4 (+0.4)  peak 21.1 (+1.1)  reached"
-//   end  = where it settled 0.5 s after the move ended (+ = too high, - = too low)
-//   peak = furthest it went PAST the target (overshoot), going up = highest, going down = lowest
-// Start with the lift at the bottom. Change TEST_HEIGHTS to the heights your autons use.
-void Autons::auton4() {
-    // Not calibrated yet: measure CASCADE_INCHES_PER_DEG instead of running the test.
-    if (CASCADE_INCHES_PER_DEG == 0) {
-        measureInchesPerDegree(*this);
-        return;
-    }
+    closeClaw(0);
 
-    const double TEST_HEIGHTS[] = {10, 20, 30, 15, 5, 0};  // 0 = all the way down
-    const int SETTLE_MS = 500;                             // watch this long after each move
+    chassis->moveToPoint(-25, -25, 1000, {.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 1}, true);
+    liftTo(11.2);
+    chassis->moveToPoint(-41.2, -23.8, 2000, {.minSpeed = 80}, false);
+    
+    waitUntilLiftDone();
+    // swing into the goal while the lift comes down. Before, the swing ran for however long
+    // the lift took and was never stopped. TUNE the 300ms on the robot.
+    liftTo(7.9, 2000, false);
+    pushFor(10, 120, 300);
+    waitUntilLiftDone();
+    openClaw(0);
+    chassis->setPose(-41, -23, chassis->getPose().theta);
+    liftTo(0);
+    liftTo(6, 2000, false);
+    chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
+    chassis->moveToPoint(-23, -1, 1000, {}, false);
+    closeClaw();
+    liftTo(11, 2000, false);
+    chassis->moveToPoint(-23, -31, 2000, { .maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 5}, false);
+    chassis->moveToPoint(-23, -47, 1000, { .maxSpeed = 50}, false);
+    pushFor(100, 100, 200);
+    liftTo(0, 2000, false);
+    waitUntilLiftDone();
+    openClaw();
+    
+    chassis->setPose(-23, -41, chassis->getPose().theta);
+    chassis->moveToPoint(-23, -23, 2000, { .forwards = false}, true);
+    chassis->moveToPoint(-38, -38, 2000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, false);
+    chassis->moveToPoint(-43, -43, 2000, {.maxSpeed = 50}, false);
+    closeClaw();
+    liftTo(11.2, 2000, false);
+    chassis->moveToPoint(-23, -47, 2000, { .maxSpeed = 90}, false);
+    liftTo(7.9);
+    openClaw();
 
-    clearLiftHistory();
-    liftHistoryPaused = true;   // show only test results
-    std::printf("\n--- lift test ---\n");
 
-    for (const double requested : TEST_HEIGHTS) {
-        const double target = requested < CASCADE_MIN_HEIGHT_INCHES ? CASCADE_MIN_HEIGHT_INCHES : requested;
-        const bool goingUp = target > liftHeight();
-        double peak = liftHeight();
 
-        liftTo(target, 3000, false);
-        // track the furthest point while it moves, and for SETTLE_MS after it stops
-        std::uint32_t settleUntil = 0;
-        while (liftMoving() || pros::millis() < settleUntil) {
-            const double h = liftHeight();
-            if (goingUp ? h > peak : h < peak) peak = h;
-            if (!liftMoving() && settleUntil == 0) settleUntil = pros::millis() + SETTLE_MS;
-            pros::delay(10);
-        }
-        const double end = liftHeight();
-        const double peakPast = goingUp ? peak - target : target - peak;  // + = went past
 
-        char line[48];
-        std::snprintf(line, sizeof(line), "%.1f: end %.1f (%+.1f) peak %.1f (%+.1f) %s",
-                      target, end, end - target, peak, peakPast, liftStopReason);
-        addLiftHistoryLine(line);
-        std::printf("%s\n", line);
-        pros::delay(300);
-    }
-
-    liftHistoryPaused = false;
-}
+}   
