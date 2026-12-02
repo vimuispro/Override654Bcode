@@ -51,6 +51,8 @@ extern pros::Motor claw_motor;
 constexpr int    CLAW_CLOSE_POWER   = 127;
 constexpr int    CLAW_HOLD_POWER    = 30;    // 0-127
 constexpr int    CLAW_OPEN_POWER    = 127;
+constexpr int    CLAW_OPEN_HOLD_POWER = 12;  // 0-127: small push that keeps it open. TUNE: raise if
+                                             // it doesn't stay open wide enough, lower to use less
 constexpr double CLAW_STOPPED_RPM   = 15;    // slower than this = claw has stopped moving
 constexpr int    CLAW_STOPPED_MS    = 100;   // ...for this long
 constexpr int    CLAW_MAX_MOVE_MS   = 1500;  // give up driving hard after this, either way
