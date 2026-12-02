@@ -86,6 +86,7 @@ chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
+chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);  // pressed against the match loader: X is known
 closeClaw();
 liftTo(3);
 
@@ -105,13 +106,14 @@ chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
+chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
 closeClaw();
 liftTo(3);
 
 //score 5th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(25.1, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 70}, false);
+chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 100}, false);
 pushFor(50, 50, 200);
 liftTo(21.4);
 openClaw();
@@ -124,13 +126,14 @@ chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
+chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
 closeClaw();
 liftTo(3);
 
 //score 6th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(25.1, 2000, false);
-chassis->moveToPoint(-32, -48, 1000, {.maxSpeed = 70}, false);
+chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 100}, false);
 pushFor(50, 50, 200);
 liftTo(21.4);
 openClaw();

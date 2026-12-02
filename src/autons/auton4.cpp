@@ -31,7 +31,7 @@ void Autons::auton4(){
 
     closeClaw(0);
 
-    chassis->moveToPoint(-25, -25, 1000, {.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 1}, true);
+    chassis->turnToHeading(270, 1000, { .earlyExitRange = 2}, true); 
     liftTo(11.2);
     chassis->moveToPoint(-41.2, -23.8, 2000, {.minSpeed = 80}, false);
     
