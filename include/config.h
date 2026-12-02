@@ -129,18 +129,6 @@ constexpr int  RESET_LOG_SIZE = 6;
 extern char resetLog[RESET_LOG_SIZE][48];
 void addResetLogLine(const char* text);
 
-// ---- Auton step timer ----
-// autonomous() calls lapStart(). Put lap("name") after each part of an auton; the brain
-// screen's "Time" log tab shows the total and the slowest steps (all steps also go to the
-// PROS terminal).
-constexpr int LAP_MAX = 40;
-void lapStart();
-void lap(const char* name);
-int  lapCount();
-double lapSeconds(int i);           // how long step i took
-const char* lapName(int i);
-double lapTotalSeconds();           // time since lapStart()
-
 
 
 

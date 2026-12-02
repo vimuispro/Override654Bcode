@@ -30,13 +30,7 @@ public:
     // ---- Drive helpers ----
     // Drive the motors directly for ms milliseconds, then STOP.
     // Use this instead of chassis->tank() so the robot never keeps driving by accident.
-    // stopOnContact = true: end early once the robot has stopped moving (hit the goal / wall)
-    // instead of always pushing for the full ms. Off by default (only auton4 uses it).
-    void pushFor(int leftPower, int rightPower, int ms, bool stopOnContact = false);
-    // Use after an ASYNC move that ends against something (e.g. driving into a goal):
-    // waits for the move, but ends it as soon as the robot has stopped moving
-    // instead of waiting for its timeout. Returns true if it stopped on contact.
-    bool waitUntilStopped(int maxMs = 3000);
+    void pushFor(int leftPower, int rightPower, int ms);
 
     // ---- Position reset from the distance sensors ----
     // Call when the robot is STOPPED and a sensor faces a field wall. Each sensor that

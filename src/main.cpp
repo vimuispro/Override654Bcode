@@ -56,7 +56,6 @@ ASSET(example_txt); // '.' replaced with "_" to make c++ happy
 
 void  autonomous() {
     uiRecordPathStart(selectedAuton);   // red "last run" line on the auton map
-    lapStart();                         // auton step timer ("Time" tab on the brain screen)
 
     switch (selectedAuton) {
 
