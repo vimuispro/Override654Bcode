@@ -187,6 +187,28 @@ void Autons::toggle(int rotations) {
     toggle_motor.move(0);
 }
 
+bool Autons::toggle(ToggleColor color, int timeoutMs) {
+    const bool wantBlue = color == blue ||
+                          (color == ourColor && isBlueTeam) ||
+                          (color == theirColor && !isBlueTeam);
+    auto seesIt = [wantBlue] { return wantBlue ? colorSensorSeesBlue() : colorSensorSeesRed(); };
+
+    if (seesIt()) return true;                    // already showing that color
+
+    colorSensor.set_integration_time(20);         // new color reading every 20 ms (react fast)
+    toggle_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    toggle_motor.move(TOGGLE_COLOR_SPEED);
+    const std::uint32_t start = pros::millis();
+    bool found = false;
+    while (pros::millis() - start < static_cast<std::uint32_t>(timeoutMs)) {
+        if (seesIt()) { found = true; break; }
+        pros::delay(5);
+    }
+    toggle_motor.brake();                         // stop right there (HOLD)
+    toggle_motor.move(0);
+    return found;
+}
+
 void Autons::openClaw(int waitMs) {
     startOpeningClaw();
     if (waitMs > 0) pros::delay(waitMs);  // let it actually release before driving away

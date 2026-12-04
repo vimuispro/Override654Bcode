@@ -20,6 +20,18 @@ pros::Rotation cascadeEnc(3);   // cascade winch rotation sensor
 pros::Imu imu(7);
 pros::Rotation verticalEnc(2); // keep POSITIVE
 pros::Optical colorSensor(20);
+
+// Same thresholds as the driver team-color search and the brain screen
+static bool colorSensorSeesHue(bool blue) {
+    const std::int32_t proximity = colorSensor.get_proximity();
+    const double hue = colorSensor.get_hue();
+    const double saturation = colorSensor.get_saturation();
+    if (proximity == PROS_ERR || hue == PROS_ERR_F || saturation == PROS_ERR_F) return false;
+    if (proximity < 80 || hue < 0 || saturation < 0.1) return false;
+    return blue ? (hue >= 170 && hue <= 260) : (hue <= 30 || hue >= 330);
+}
+bool colorSensorSeesRed()  { return colorSensorSeesHue(false); }
+bool colorSensorSeesBlue() { return colorSensorSeesHue(true); }
 double cascadeVal = 0.0;
 bool isBlueTeam = true;
 std::int32_t cascadeRawMm = 0;

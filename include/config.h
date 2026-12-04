@@ -13,6 +13,11 @@ extern pros::MotorGroup rightMotors;
 extern pros::Imu imu;
 extern pros::Rotation verticalEnc;
 extern pros::Optical colorSensor;
+// Does the color sensor see red / blue right now? (close enough and clearly that color)
+bool colorSensorSeesRed();
+bool colorSensorSeesBlue();
+constexpr int TOGGLE_COLOR_SPEED = 70;   // 0-127: toggle speed when looking for a color.
+                                         // TUNE: lower if it stops past the color, raise if too slow
 extern double cascadeVal;
 extern bool isBlueTeam;
 extern pros::Distance left_distance;
