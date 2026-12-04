@@ -22,7 +22,7 @@ liftTo(3);
  // lift a little so the cup doesn't drag on the floor (waits; takes up slack first)
 
 //score 1st pin+cup left
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
+chassis->moveToPoint(-50, -58, 1000, {.forwards = false}, false);
 liftTo(18, 5000, false); 
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left 
@@ -82,12 +82,13 @@ pushFor(127, 127, 500);  // lower to scoring height and WAIT, so the claw doesn'
 openClaw();
 pushFor(-127, -127, 200);
 
+//right goal
 //matchload 4th pin+cup right
 liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false, .maxSpeed = 100}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-59, -59, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 pushFor(60, 60, 300);
 waitUntilLiftDone();
 chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);  // pressed against the match loader: X is known
