@@ -52,6 +52,7 @@ public:
     // ---- Routines ----
     void testAuton();
     void skillsAuton();
+    void skills2Auton();   // src/autons/skills2.cpp
 
     void auton1();   // LEFT side
     void auton2();   // RIGHT side (just the shared right-side opening)

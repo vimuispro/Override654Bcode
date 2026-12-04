@@ -7,7 +7,8 @@ enum AutonMode {
     AUTON_auton1,
     AUTON_auton2,
     AUTON_auton3,
-    AUTON_auton4
+    AUTON_auton4,
+    AUTON_SKILLS2
 };
 
 extern AutonMode selectedAuton;

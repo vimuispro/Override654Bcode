@@ -276,7 +276,7 @@ static void updateHome() {
 }
 
 // ---------------- AUTON SELECT + FIELD MAP ----------------
-static const AutonMode BUTTON_AUTONS[] = {AUTON_SKILLS, AUTON_auton1, AUTON_auton2, AUTON_auton3, AUTON_auton4, AUTON_test};
+static const AutonMode BUTTON_AUTONS[] = {AUTON_SKILLS, AUTON_SKILLS2, AUTON_auton1, AUTON_auton2, AUTON_auton3, AUTON_auton4, AUTON_test};
 static const int BUTTON_COUNT = sizeof(BUTTON_AUTONS) / sizeof(BUTTON_AUTONS[0]);
 static lv_obj_t* autonButtons[BUTTON_COUNT];
 static lv_obj_t* mapInfo;
@@ -315,13 +315,13 @@ void buildFieldScreen() {
     lv_obj_set_style_bg_color(fieldScreen, lv_color_hex(C_BG), 0);
 
     for (int i = 0; i < BUTTON_COUNT; ++i) {
-        lv_obj_t* b = smallButton(fieldScreen, 6, 6 + i * 34, 112, 30, autonName(BUTTON_AUTONS[i]));
+        lv_obj_t* b = smallButton(fieldScreen, 6, 6 + i * 29, 112, 26, autonName(BUTTON_AUTONS[i]));
         lv_obj_add_event_cb(b, [](lv_event_t* e) {
             selectedAuton = static_cast<AutonMode>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
         }, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(BUTTON_AUTONS[i])));
         autonButtons[i] = b;
     }
-    lv_obj_t* back = smallButton(fieldScreen, 6, 208, 112, 28, "Back");
+    lv_obj_t* back = smallButton(fieldScreen, 6, 210, 112, 26, "Back");
     lv_obj_add_event_cb(back, [](lv_event_t*) { lv_screen_load(homeScreen); }, LV_EVENT_CLICKED, nullptr);
 
     mapInfo = text(fieldScreen, 126, 8, &lv_font_montserrat_12, C_TEXT);
@@ -480,13 +480,14 @@ void uiUpdate() {
 
 // Order the LEFT / RIGHT arrows step through
 static const AutonMode autonOrder[] = {
-    AUTON_NONE, AUTON_SKILLS, AUTON_test, AUTON_auton1, AUTON_auton2, AUTON_auton3, AUTON_auton4
+    AUTON_NONE, AUTON_SKILLS, AUTON_SKILLS2, AUTON_test, AUTON_auton1, AUTON_auton2, AUTON_auton3, AUTON_auton4
 };
 static const int autonCount = sizeof(autonOrder) / sizeof(autonOrder[0]);
 
 const char* autonName(AutonMode mode) {
     switch (mode) {
         case AUTON_SKILLS: return "Skills";
+        case AUTON_SKILLS2: return "Skills 2";
         case AUTON_test:   return "Test";
         case AUTON_auton1: return "a1";
         case AUTON_auton2: return "a2";
