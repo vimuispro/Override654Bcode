@@ -2,44 +2,36 @@
 #include "auton_paths.h"
 
 static const AutonPathPoint path_skillsAuton[] = {
-    {-61.648f, -0.646f},
-    {-45.0f, -8.6f},
-    {-47.5f, -18.193f},
-    {-47.0f, -18.6f},
-    {-47.0f, -5.0f},
-    {-28.478f, -20.31f},
-    {-27.0f, -21.0f},
-    {-25.0f, -25.0f},
-    {-41.2f, -23.8f},
-    {-41.0f, -23.0f},
-    {-20.0f, -24.0f},
-    {-35.0f, -35.0f},
-    {-43.0f, -43.0f},
-    {-47.183f, -23.0f},
-    {-47.0f, -58.0f},
-    {-66.0f, -57.0f},
+    {-50.0f, -57.0f},
+    {-64.0f, -57.0f},
     {-50.0f, -57.0f},
     {-50.0f, -25.0f},
     {-47.0f, -58.0f},
-    {-66.0f, -57.0f},
+    {-64.0f, -57.0f},
     {-50.0f, -57.0f},
     {-50.0f, -25.0f},
     {-47.0f, -58.0f},
-    {-66.0f, -57.0f},
+    {-64.0f, -57.0f},
     {-50.0f, -57.0f},
-    {-33.0f, -47.0f},
+    {-50.0f, -25.0f},
     {-50.0f, -57.0f},
-    {-66.0f, -57.0f},
-    {-50.0f, -57.0f},
-    {-32.0f, -48.0f},
-    {-50.0f, -57.0f},
-    {-66.0f, -57.0f},
+    {-64.0f, -57.0f},
     {-50.0f, -57.0f},
     {-32.0f, -48.0f},
     {-50.0f, -57.0f},
     {-66.0f, -57.0f},
     {-50.0f, -57.0f},
     {-32.0f, -48.0f},
+    {-50.0f, -57.0f},
+    {-66.0f, -57.0f},
+    {-50.0f, -57.0f},
+    {-32.0f, -48.0f},
+    {-20.0f, -35.0f},
+    {-13.0f, -36.0f},
+    {0.0f, -80.0f},
+    {0.0f, -32.0f},
+    {0.0f, -29.0f},
+    {0.0f, -3.0f},
 };
 static const AutonPathPoint path_testAuton[] = {
     {-59.0f, -62.0f},
@@ -96,14 +88,36 @@ static const AutonPathPoint path_auton3[] = {
     {-60.0f, 0.0f},
     {-47.0f, 23.0f},
 };
+static const AutonPathPoint path_auton4[] = {
+    {-61.648f, -0.646f},
+    {-45.0f, -8.6f},
+    {-47.5f, -18.193f},
+    {-47.0f, -18.6f},
+    {-47.0f, -5.0f},
+    {-28.478f, -20.31f},
+    {-27.0f, -21.0f},
+    {-25.0f, -25.0f},
+    {-41.2f, -23.8f},
+    {-41.0f, -23.0f},
+    {-23.0f, -23.0f},
+    {-23.0f, -2.0f},
+    {-23.0f, -31.0f},
+    {-23.0f, -47.0f},
+    {-23.0f, -41.0f},
+    {-23.0f, -23.0f},
+    {-35.0f, -35.0f},
+    {-44.0f, -42.0f},
+    {-27.0f, -48.0f},
+};
 
 AutonPath getAutonPath(AutonMode mode) {
     switch (mode) {
-        case AUTON_SKILLS: return {path_skillsAuton, 38};
+        case AUTON_SKILLS: return {path_skillsAuton, 30};
         case AUTON_test: return {path_testAuton, 1};
         case AUTON_auton1: return {path_auton1, 13};
         case AUTON_auton2: return {path_auton2, 14};
         case AUTON_auton3: return {path_auton3, 19};
+        case AUTON_auton4: return {path_auton4, 19};
         default: return {nullptr, 0};
     }
 }
