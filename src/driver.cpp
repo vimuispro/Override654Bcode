@@ -141,13 +141,10 @@ void DriverControl::update() {
         clawClosed = !clawClosed;
         if (clawClosed) {
             autons.startClosingClaw();
-            autons.pushFor(-127, -127, 100); // push forward a little to make sure the claw grips the preload
-            const std::uint32_t moveUntil = pros::millis() + 500;
-            while (pros::millis() < moveUntil &&
-                   getCascadeHeight() < CASCADE_MIN_HEIGHT_INCHES) {
-                cascadeMotors.move(-90);
+            autons.liftTo(3);
+           
                 pros::delay(50);
-            }
+            
             cascadeMotors.move(0);
         } else {
             autons.startOpeningClaw();

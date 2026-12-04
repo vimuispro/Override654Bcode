@@ -183,7 +183,7 @@ void Autons::waitUntilLiftDone() {
 // Start the lift and claw BEFORE calling this so they move during the flip.
 void Autons::toggle(int rotations) {
     toggle_motor.move(127);
-    pros::delay(220 * rotations);
+    pros::delay(200 * rotations);
     toggle_motor.move(0);
 }
 

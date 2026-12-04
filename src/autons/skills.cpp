@@ -61,7 +61,7 @@ chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3); 
@@ -84,7 +84,7 @@ liftTo(0, 2000, false);
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false, .maxSpeed = 100}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 waitUntilLiftDone();
 chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);  // pressed against the match loader: X is known
 closeClaw();
@@ -133,21 +133,34 @@ liftTo(3);
 //score 6th pin+cup right
 chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 liftTo(31.3, 3000, false);
-chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 80}, false);
+chassis->moveToPoint(-32, -48, 4000, {.maxSpeed = 80}, false);
 pushFor(50, 50, 200);
 liftTo(28.1);
+pros::delay(100);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
+
 
 //do 7th if theres enough time
 //scofre 7th
 
 //go toggle
-pushFor(-127, -127, 100);
+pushFor(-127, -127, 400);
 liftTo(0, 3000, false);
-chassis->moveToPoint(-30, -47, 1000, {.forwards = false}, false);
 chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
-chassis->moveToPoint(0, -80, 3000, {.forwards = false}, false);
-toggle(2);
+chassis->moveToPoint(-13, -36, 1000, {.forwards = false}, false);
+chassis->moveToPoint(0, -80, 1000, {.forwards = false}, false);
+toggle(3);
+pros::delay(200);
+distanceReset(false, true);
+liftTo(6.2, 2000, false);
+chassis->moveToPoint(0, -32, 2000, {.maxSpeed = 100}, false);
+chassis->moveToPoint(0, -29, 2000, {.maxSpeed = 50}, false);
+closeClaw();
+liftTo(12, 2000, false);
+chassis->moveToPoint(0, -3, 2000, {.maxSpeed = 100}, false);
+liftTo(0);
+openClaw();
+//pushFor(127, 127, 400);
 }
 
 

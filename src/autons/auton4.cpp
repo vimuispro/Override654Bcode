@@ -48,8 +48,11 @@ void Autons::auton4(){
     chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
     liftTo(6.2, 2000, false);
     openClaw();
+    chassis->turnToHeading(0, 1000, {.earlyExitRange = 2}, true);
     chassis->moveToPoint(-23, -2, 1000, {.maxSpeed = 80}, false);
+    waitUntilLiftDone();
     closeClaw();
+
     liftTo(10, 2000, false);
     closeClaw();
     chassis->moveToPoint(-23, -31, 2000, { .maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, false);
@@ -67,7 +70,7 @@ void Autons::auton4(){
     chassis->moveToPoint(-44, -42, 2000, {.maxSpeed = 50}, false);
     closeClaw();
     liftTo(11.2, 2000, false);
-    chassis->moveToPoint(-27, -48, 2000, { .maxSpeed = 90}, false);
+    chassis->moveToPoint(-27, -48, 900, { .maxSpeed = 90}, false);
     liftTo(7.9);
     openClaw();
 
