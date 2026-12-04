@@ -56,7 +56,30 @@ void DriverControl::update() {
         leftY = -leftY;
     }
 
-    chassis->arcade(leftY, rightX);
+    // Less sway with the lift up: limit how fast the sticks can change and the top speed
+    // (nothing changes with the lift low). See SWAY_* / DRIVE_* in config.h.
+    {
+        static double throttle = 0, turn = 0;
+        static std::uint32_t last = pros::millis();
+        const std::uint32_t now = pros::millis();
+        const double dt = (now - last) / 1000.0;
+        last = now;
+        const double f = swayAmount();
+        const double wantThrottle = leftY * (1 - f * (1 - DRIVE_MAX_HIGH));
+        const double wantTurn = rightX * (1 - f * (1 - TURN_MAX_HIGH));
+        if (f == 0) {
+            throttle = wantThrottle;
+            turn = wantTurn;
+        } else {
+            const double maxStep = (DRIVE_ACCEL_HIGH + (1 - f) * 2000) * dt;   // per this loop
+            auto toward = [maxStep](double cur, double want) {
+                return want > cur + maxStep ? cur + maxStep : (want < cur - maxStep ? cur - maxStep : want);
+            };
+            throttle = toward(throttle, wantThrottle);
+            turn = toward(turn, wantTurn);
+        }
+        chassis->arcade(static_cast<int>(throttle), static_cast<int>(turn));
+    }
     }
     //---------------------------Test----------------------------------------
     // Autonomous turn test on button press up
