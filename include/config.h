@@ -146,5 +146,33 @@ extern lemlib::ControllerSettings angularController;
 extern lemlib::OdomSensors sensors;
 extern lemlib::ExpoDriveCurve throttleCurve;
 extern lemlib::ExpoDriveCurve steerCurve;
-extern lemlib::Chassis chassis;
+// lemlib::Chassis that lets us change its acceleration limits (slew) while running
+class SwayChassis : public lemlib::Chassis {
+    public:
+        using lemlib::Chassis::Chassis;
+        void setSlew(float linear, float angular) {
+            lateralSettings.slew = linear;
+            angularSettings.slew = angular;
+        }
+};
+extern SwayChassis chassis;
+
+// ---- Less sway with the lift up ----
+// With the lift high the robot is top-heavy, so hard starts / stops / turns make it rock.
+// Below SWAY_LOW_INCHES nothing changes. Between LOW and HIGH the limits blend in, and at
+// SWAY_HIGH_INCHES and above they're at the "HIGH" values.
+// Autons: LemLib's acceleration limit (slew, power change per 10 ms; 0 = no limit).
+// Driver: joystick changes are rate-limited and top speed is scaled down.
+// TUNE: if it still rocks, lower the *_HIGH slews / DRIVE_ACCEL_HIGH; if it's too sluggish, raise them.
+constexpr double SWAY_LOW_INCHES        = 8.0;
+constexpr double SWAY_HIGH_INCHES       = 28.0;
+constexpr float  SWAY_LINEAR_SLEW_LOW   = 20;    // = linearController's slew in config.cpp
+constexpr float  SWAY_LINEAR_SLEW_HIGH  = 5;
+constexpr float  SWAY_ANGULAR_SLEW_LOW  = 0;     // = angularController's slew (0 = off)
+constexpr float  SWAY_ANGULAR_SLEW_HIGH = 6;
+constexpr double DRIVE_ACCEL_HIGH       = 350;   // driver: max stick change per second, lift high
+constexpr double DRIVE_MAX_HIGH         = 0.8;   // driver: top forward speed (fraction), lift high
+constexpr double TURN_MAX_HIGH          = 0.65;  // driver: top turn speed (fraction), lift high
+double swayAmount();        // 0 = lift low ... 1 = lift high
+void startSwayLimiter();    // call once in initialize(); adjusts the auton slews 20x/s
 extern bool driverControlEnabled;

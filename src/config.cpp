@@ -263,7 +263,7 @@ lemlib::ExpoDriveCurve steerCurve(
     1.019
 );
 
-lemlib::Chassis chassis(
+SwayChassis chassis(
     drivetrain, 
     linearController, 
     angularController,          
@@ -271,3 +271,25 @@ lemlib::Chassis chassis(
     &throttleCurve, 
     &steerCurve
 );
+
+// ---- Less sway with the lift up (see config.h) ----
+double swayAmount() {
+    const double h = cascadeVal;   // kept fresh by the lift code / screen; no extra sensor read
+    double f = (h - SWAY_LOW_INCHES) / (SWAY_HIGH_INCHES - SWAY_LOW_INCHES);
+    if (f < 0) f = 0;
+    if (f > 1) f = 1;
+    return f;
+}
+
+void startSwayLimiter() {
+    pros::Task([] {
+        while (true) {
+            getCascadeHeight();   // refresh cascadeVal
+            const double f = swayAmount();
+            chassis.setSlew(static_cast<float>(SWAY_LINEAR_SLEW_LOW + f * (SWAY_LINEAR_SLEW_HIGH - SWAY_LINEAR_SLEW_LOW)),
+                            static_cast<float>(f == 0 ? SWAY_ANGULAR_SLEW_LOW
+                                                      : SWAY_ANGULAR_SLEW_HIGH + (1 - f) * 20));
+            pros::delay(50);
+        }
+    });
+}

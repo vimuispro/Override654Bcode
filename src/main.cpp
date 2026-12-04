@@ -33,6 +33,7 @@ void initialize() {
     while (pros::millis() - calStart < 1500) pros::delay(10);
     uiOpenDoors();
     controllerUiStart();       // controller screen + controller auton selector
+    startSwayLimiter();        // gentler acceleration when the lift is up (config.h)
 
  }
 
