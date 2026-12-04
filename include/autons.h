@@ -16,7 +16,17 @@ public:
     void stopLift();                                           // cancel a lift move that's still running
     double liftHeight();
 
+    // ---- Toggle ----
+    // toggle(2)            : spin the toggle 200 ms per rotation (the old way)
+    // toggle(red) / toggle(blue)
+    // toggle(ourColor) / toggle(theirColor)   : uses the team color (isBlueTeam)
+    //                        spin until the color sensor sees that color, then stop.
+    //                        Returns true if it found it, false if it gave up after timeoutMs.
+    //                        If it already sees the color it doesn't move.
+    // Both block: the robot can't drive while the toggle motor is on the toggle.
+    enum ToggleColor { red, blue, ourColor, theirColor };
     void toggle(int rotations);
+    bool toggle(ToggleColor color, int timeoutMs = 1500);
 
     // ---- Claw ----
     // openClaw / closeClaw start the claw and WAIT waitMs so the claw has actually
