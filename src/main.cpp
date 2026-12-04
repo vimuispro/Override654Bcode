@@ -63,6 +63,10 @@ void  autonomous() {
             autons.skillsAuton();
             break;
 
+        case AUTON_SKILLS2:
+            autons.skills2Auton();
+            break;
+
         case AUTON_test:
             autons.testAuton();
             break;

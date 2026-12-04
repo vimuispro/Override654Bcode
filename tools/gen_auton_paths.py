@@ -17,6 +17,7 @@ OUT = os.path.join(ROOT, "src", "auton_paths.cpp")
 # AutonMode enum name -> function that runs it (must match main.cpp)
 AUTONS = {
     "AUTON_SKILLS": "skillsAuton",
+    "AUTON_SKILLS2": "skills2Auton",
     "AUTON_test": "testAuton",
     "AUTON_auton1": "auton1",
     "AUTON_auton2": "auton2",
