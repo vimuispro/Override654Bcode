@@ -15,6 +15,7 @@ chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3);
@@ -38,6 +39,7 @@ chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
 chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3); 
@@ -62,6 +64,7 @@ chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  
 distanceReset(false, true);  // back sensor only: the left one sees the match load game elements
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 3}, true);  // exit when close; the next move steers the rest
 chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 closeClaw();
 liftTo(3); 
@@ -85,6 +88,7 @@ chassis->moveToPoint(-50, -57, 1000, {.forwards = false, .maxSpeed = 100}, false
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-64, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);  // pressed against the match loader: X is known
 closeClaw();
@@ -105,6 +109,7 @@ chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
 closeClaw();
@@ -125,6 +130,7 @@ chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
 chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(true, false);  // left sensor faces the south wall here
 chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
+pushFor(60, 60, 300);
 waitUntilLiftDone();
 chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
 closeClaw();
@@ -138,6 +144,7 @@ pushFor(50, 50, 200);
 liftTo(28.1);
 pros::delay(100);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
+liftTo(0);
 
 
 //do 7th if theres enough time
@@ -145,11 +152,10 @@ openClaw();
 
 //go toggle
 pushFor(-127, -127, 400);
-liftTo(0, 3000, false);
 chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
 chassis->moveToPoint(-13, -36, 1000, {.forwards = false}, false);
 chassis->moveToPoint(0, -80, 1000, {.forwards = false}, false);
-toggle(3);
+toggle(4);
 pros::delay(200);
 distanceReset(false, true);
 liftTo(6.2, 2000, false);
