@@ -85,8 +85,8 @@ liftTo(4, 2000, false);
 //score 4th pin+cup right
 chassis->moveToPoint(-50, -58, 1000, {.forwards = false}, false);
 liftTo(18, 2000, false);
-chassis->turnToPoint(-32, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-chassis->moveToPoint(-30, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
+chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
 liftTo(14.7);
 openClaw();
@@ -106,8 +106,8 @@ liftTo(4, 2000, false);
 //score 5th pin+cup right
 chassis->moveToPoint(-50, -58, 1000, {.forwards = false}, false);
 liftTo(25.1, 2000, false);
-chassis->turnToPoint(-32, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-chassis->moveToPoint(-30, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
+chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
 liftTo(21.4);
 openClaw();
@@ -128,65 +128,23 @@ liftTo(4, 2000, false);
 //score 6th pin+cup right
 chassis->moveToPoint(-50, -58, 1000, {.forwards = false}, false);
 liftTo(31.3, 2000, false);
-chassis->turnToPoint(-32, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-chassis->moveToPoint(-30, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
+chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
+chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
 liftTo(28.1);
 openClaw();
-/*
-//matchload 5th pin+cup right
-liftTo(0, 2000, false);
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
-pushFor(60, 60, 300);
-waitUntilLiftDone();
-chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
-closeClaw();
-liftTo(3);
-
-//score 5th pin+cup right
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(25.1, 2000, false);
-chassis->moveToPoint(-32, -48, 3000, {.maxSpeed = 100}, false);
-pushFor(50, 50, 200);
-liftTo(21.4);
-openClaw();
-pushFor(-127, -127, 100);
-
-//matchload 6th pin+cup right
-liftTo(0, 2000, false);
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-chassis->turnToHeading(270, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
-distanceReset(true, false);  // left sensor faces the south wall here
-chassis->moveToPoint(-66, -57, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
-pushFor(60, 60, 300);
-waitUntilLiftDone();
-chassis->setPose(-65, chassis->getPose().y, chassis->getPose().theta);
-closeClaw();
-liftTo(3);
-
-//score 6th pin+cup right
-chassis->moveToPoint(-50, -57, 1000, {.forwards = false}, false);
-liftTo(31.3, 3000, false);
-chassis->moveToPoint(-32, -48, 4000, {.maxSpeed = 80}, false);
-pushFor(50, 50, 200);
-liftTo(28.1);
-pros::delay(100);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
-openClaw();
-liftTo(0);
 
 
 //do 7th if theres enough time
 //scofre 7th
 
 //go toggle
-pushFor(-127, -127, 400);
+pushFor(-50, -50, 400);
+liftTo(0);
 chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
 chassis->moveToPoint(-13, -36, 1000, {.forwards = false}, false);
-chassis->moveToPoint(0, -80, 1000, {.forwards = false}, false);
-toggle(4);
+chassis->moveToPoint(7, -80, 2000, {.forwards = false}, false);
+toggle(2);
 pros::delay(200);
 distanceReset(false, true);
 liftTo(6.2, 2000, false);
@@ -198,7 +156,7 @@ chassis->moveToPoint(0, -3, 2000, {.maxSpeed = 100}, false);
 liftTo(0);
 openClaw();
 //pushFor(127, 127, 400);
-*/
+
 }
 
 
