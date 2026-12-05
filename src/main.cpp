@@ -25,6 +25,7 @@ void initialize() {
     cascadeMotors.set_brake_mode_all(pros::MotorBrake::coast);
     uiShowCalibration();       // "MBOTPE" calibrating screen while the IMU calibrates
     const std::uint32_t calStart = pros::millis();
+    recordCascadeSetupStart();   // remember the winch position before you push the lift down
     chassis.calibrate();
     // Heading 180 flips BOTH axes: driving forward from here makes Y go negative,
     // and +X / -X swap sides. (Rotating the field 180 degrees = negating X and Y.)
@@ -58,7 +59,6 @@ ASSET(example_txt); // '.' replaced with "_" to make c++ happy
 
 void  autonomous() {
     uiRecordPathStart(selectedAuton);   // red "last run" line on the auton map
-    takeUpCascadeSlack();               // string tight at the bottom -> first lift is the right height
 
     switch (selectedAuton) {
 

@@ -70,6 +70,17 @@ double Autons::liftHeight() {
 void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
     // clamp the target between the bottom and the top.
     // Anything below CASCADE_MIN_HEIGHT_INCHES (e.g. liftTo(0)) goes to the lowest point, 1.5".
+    // First lift since startup: add however far the stage was pushed down during setup
+    // (rotation sensor). Only once, until the program restarts.
+    if (height > CASCADE_MIN_HEIGHT_INCHES && height > getCascadeHeight()) {
+        const double pushed = takeCascadePushdown();
+        if (pushed > 0.05) {
+            char line[48];
+            std::snprintf(line, sizeof(line), "setup push-down: +%.1f in on %.1f", pushed, height);
+            addLiftHistoryLine(line);
+            height += pushed;
+        }
+    }
     if (height < CASCADE_MIN_HEIGHT_INCHES) height = CASCADE_MIN_HEIGHT_INCHES;
     if (height > LIFT_MAX) height = LIFT_MAX;
     if (maxSpeed < 0) maxSpeed = 0;
