@@ -368,7 +368,7 @@ void Autons::rightSideOpening() {
     waitUntilLiftDone();
     // swing into the goal while the lift comes down. Before, the swing ran for however long
     // the lift took and was never stopped. TUNE the 300ms on the robot.
-    liftTo(7.9, 2000, false);
+    liftTo(6.9, 2000, false);
     pushFor(10, 120, 300);
     waitUntilLiftDone();
     openClaw(0);
@@ -380,8 +380,8 @@ void Autons::rightSideOpening() {
     chassis->moveToPoint(-20, -24, 1500, {.forwards = false, .maxSpeed = 100}, true); 
     liftTo(0, 2000, false); // timeout was 5000
     chassis->moveToPoint(-35, -35, 1000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, true);
-    chassis->moveToPoint(-43, -43, 2000, {.maxSpeed = 50}, false);
-
+    chassis->moveToPoint(-43.5, -43.5, 2000, {.maxSpeed = 50}, false);
+ 
     closeClaw();
 
     // lift while turning instead of standing still, but make sure it's up before driving in
@@ -389,7 +389,7 @@ void Autons::rightSideOpening() {
     chassis->turnToPoint(-47.183, -23, 1000, {}, false);
     waitUntilLiftDone();
     chassis->moveToPoint(-47.183, -23, 1000, {.maxSpeed = 60, .minSpeed = 50}, false);
-    liftTo(14.7, 2000, false);
+    liftTo(13.7, 2000, false);
     pushFor(50, 50, 300);
     waitUntilLiftDone();
     openClaw(0);

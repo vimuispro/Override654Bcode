@@ -34,7 +34,7 @@ waitUntilLiftDone();
 chassis->moveToPoint(-8, -49, 1000, {.maxSpeed = 70, .minSpeed = 70, .earlyExitRange = 5}, false);
 chassis->moveToPoint(-18, -47, 1000, {.maxSpeed = 70}, false);
 pushFor(80, 80, 100);
-liftTo(7.9);
+liftTo(6.9);
 openClawPartial();  // a1: open only part way, no holding
 
 
@@ -52,7 +52,7 @@ chassis->turnToHeading(90, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);
 chassis->moveToPoint(0, -58, 1000, {.forwards = false, .maxSpeed = 100}, false);
 waitUntilLiftDone();
 chassis->moveToPoint(21, -49, 1000, {.maxSpeed = 70}, false);
-liftTo(12);
+liftTo(11);
 waitUntilLiftDone();
 openClawPartial();  // a1: open only part way, no holding
 /*

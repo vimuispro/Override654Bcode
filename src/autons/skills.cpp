@@ -26,7 +26,7 @@ liftTo(18, 5000, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back
 chassis->moveToPoint(-50, -25, 1500, {.maxSpeed = 70}, false);
-liftTo(14.7);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(13.7);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 
 //matchload right 2
@@ -44,7 +44,7 @@ liftTo(25.1, 5000, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back 
 chassis->moveToPoint(-50, -25, 1500, {.maxSpeed = 70}, false);
-liftTo(21.4);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(20.4);   // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 
 
@@ -65,7 +65,7 @@ liftTo(31.3, 5000, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 distanceReset(false, true);  // back sensor only
 chassis->moveToPoint(-50, -25, 2000, {.maxSpeed = 60}, false);
-liftTo(27.5, 5000);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
+liftTo(26.5, 5000);  // lower to scoring height and WAIT, so the claw doesn't drop it from higher up
 openClaw();
 
 //right goal-------------------------------------
@@ -88,7 +88,7 @@ liftTo(18, 2000, false);
 chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
-liftTo(14.7);
+liftTo(13.7);
 openClaw();
 
 //matchload 5th pin+cup right
@@ -109,7 +109,7 @@ liftTo(25.1, 2000, false);
 chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
-liftTo(21.4);
+liftTo(20.4);
 openClaw();
 
 
@@ -131,7 +131,7 @@ liftTo(31.3, 2000, false);
 chassis->turnToPoint(-23, -48, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
 chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
-liftTo(28.1);
+liftTo(27.1);
 openClaw();
 
 

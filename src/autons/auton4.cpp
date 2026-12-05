@@ -37,7 +37,7 @@ void Autons::auton4(){
     waitUntilLiftDone();
     // swing into the goal while the lift comes down. Before, the swing ran for however long
     // the lift took and was never stopped. TUNE the 300ms on the robot.
-    liftTo(7.9, 2000, false);
+    liftTo(6.9, 2000, false);
     pushFor(10, 120, 100);
     waitUntilLiftDone();
     openClaw(0);
@@ -45,7 +45,7 @@ void Autons::auton4(){
     chassis->setPose(-41, -23, chassis->getPose().theta);
     liftTo(0,2000,false);
     chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
-    liftTo(6.3, 2000, false);
+    liftTo(6.2, 2000, false);
     openClaw();
     chassis->turnToHeading(0, 500, {.earlyExitRange = 2}, true);
     chassis->moveToPoint(-23, -3, 1000, {.maxSpeed = 80}, false);
@@ -69,7 +69,7 @@ void Autons::auton4(){
     closeClaw();
     liftTo(11.2, 2000, false);
     chassis->moveToPoint(-27, -48, 900, { .maxSpeed = 90}, false);
-    liftTo(7.9);
+    liftTo(6.9);
     openClaw();
 
 
