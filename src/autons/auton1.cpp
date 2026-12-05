@@ -12,7 +12,7 @@ toggle(2);
 chassis->moveToPoint(-8.6, -47, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
 chassis->moveToPoint(-18.193, -48, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 
-pushFor(100, 100, 1000);  // square up on the goal
+pushFor(100, 100, 200);  // square up on the goal
 
 liftTo(0);
 openClaw();
