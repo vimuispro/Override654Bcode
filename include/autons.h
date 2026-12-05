@@ -33,6 +33,10 @@ public:
     // gripped / released before the next step. Pass 0 to not wait.
     // startOpeningClaw / startClosingClaw never wait (used by driver control).
     void openClaw(int waitMs = CLAW_WAIT_MS);
+    // Opens only part way: runs the claw open for openMs, then stops with no holding power
+    // (no current). Waits openMs. closeClaw() after it works as normal.
+    // TUNE CLAW_PARTIAL_OPEN_MS below: shorter = opens less.
+    void openClawPartial(int openMs = CLAW_PARTIAL_OPEN_MS);
     void closeClaw(int waitMs = CLAW_WAIT_MS);
     void startOpeningClaw();
     void startClosingClaw();
@@ -61,11 +65,14 @@ public:
 
     // how long openClaw / closeClaw wait by default (tune this on the robot)
     static constexpr int CLAW_WAIT_MS = 250;
+    // openClawPartial(): how long to drive the claw open (ms). Shorter = opens less.
+    static constexpr int CLAW_PARTIAL_OPEN_MS = 150;
 
 private:
     lemlib::Chassis* chassis;
     pros::Mutex clawMutex;
-    int clawState = 0;                 // 0 idle, 1 closing, 2 holding (closed), 3 opening
+    int clawState = 0;                 // 0 idle, 1 closing, 2 holding (closed), 3 opening, 4 partial open
+    int clawPartialOpenMs = 0;
     bool clawTaskStarted = false;
     std::uint32_t clawMoveStartTime = 0;
     std::uint32_t clawStillSince = 0;  // when the claw stopped moving (0 = still moving)

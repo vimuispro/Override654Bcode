@@ -15,7 +15,7 @@ chassis->moveToPoint(-18.193, -48, 1000, {.maxSpeed = 100, .minSpeed = 50}, fals
 pushFor(100, 100, 1000);  // square up on the goal
 
 liftTo(0);
-openClaw();
+openClawPartial();  // a1: open only part way, no holding
 
 distanceReset();  // fix X and/or Y from the distance sensors, if possible
 chassis->moveToPoint(0, -47, 1000, {.forwards = false, .maxSpeed = 100}, false);
@@ -35,7 +35,7 @@ chassis->moveToPoint(-18, -47, 1000, {.maxSpeed = 70}, false);
 pushFor(80, 80, 500);
 liftTo(7.9);
 waitUntilLiftDone();
-openClaw();
+openClawPartial();  // a1: open only part way, no holding
 
 distanceReset();
 liftTo(0);
@@ -56,7 +56,7 @@ waitUntilLiftDone();
 chassis->moveToPoint(21, -49, 1000, {.maxSpeed = 70}, false);
 liftTo(14.7);
 waitUntilLiftDone();
-openClaw();
+openClawPartial();  // a1: open only part way, no holding
 /*
 liftTo(0, 2000, false);  // lower while turning instead of standing still
 chassis->turnToHeading(-135, 500,{}, true);
