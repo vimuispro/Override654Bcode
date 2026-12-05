@@ -141,21 +141,17 @@ openClaw();
 //go toggle
 pushFor(-50, -50, 400);
 liftTo(0);
-chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
-chassis->moveToPoint(-28, -36, 1000, {.forwards = false}, false);
-chassis->moveToPoint(7, -80, 2000, {.forwards = false}, false);
+chassis->moveToPoint(-29, -38, 1000, {.forwards = false, .earlyExitRange = 3}, false);
+chassis->moveToPoint(-10, -36, 1000, {.forwards = false, .earlyExitRange = 3}, false);
+chassis->moveToPoint(3, -80, 1500, {.forwards = false, .earlyExitRange = 3}, false);
 toggle(2);
 
-pros::delay(200);
+pros::delay(200); 
 distanceReset(false, true);
-liftTo(6.2, 2000, false);
-chassis->moveToPoint(0, -32, 2000, {.maxSpeed = 100}, false);
-chassis->moveToPoint(0, -29, 2000, {.maxSpeed = 50}, false);
-closeClaw();
-liftTo(12, 2000, false);
-chassis->moveToPoint(0, -3, 2000, {.maxSpeed = 100}, false);
-liftTo(0);
-openClaw();
+
+
+chassis->moveToPoint(0, -10, 2000, {.maxSpeed = 100}, false);
+
 //pushFor(127, 127, 400);
 
 }
