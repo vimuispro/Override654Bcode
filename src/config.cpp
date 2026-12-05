@@ -162,6 +162,43 @@ bool cascadeAtBottom(double height) {
     return cascadeDistHeight <= bottom || height <= bottom - CASCADE_BOTTOM_EXTRA_INCHES;
 }
 
+static int cascadeBrakeMode = -1;   // 0 coast, 1 hold (only send to the motors when it changes)
+
+static void setCascadeBrakeMode(bool hold) {
+    if (cascadeBrakeMode != (hold ? 1 : 0)) {
+        cascadeMotors.set_brake_mode_all(hold ? pros::MotorBrake::hold : pros::MotorBrake::coast);
+        cascadeBrakeMode = hold ? 1 : 0;
+    }
+}
+
+bool cascadeSetupMode = true;
+
+void endCascadeSetup() {
+    cascadeSetupMode = false;
+    setCascadeBrakeMode(true);
+}
+
+void stopCascade() {
+    setCascadeBrakeMode(!cascadeSetupMode);   // coast only while setting up
+    cascadeMotors.move(0);
+    if (!cascadeSetupMode) cascadeMotors.brake();
+}
+
+void takeUpCascadeSlack() {
+    endCascadeSetup();                                  // from now on the lift holds
+    if (!cascadeAtBottom(getCascadeHeight())) return;   // lift is up: nothing to take up
+    const double start = getCascadeDistanceHeight();
+    setCascadeBrakeMode(true);
+    cascadeMotors.move(-CASCADE_SLACK_POWER);           // negative = up
+    const std::uint32_t t0 = pros::millis();
+    while (pros::millis() - t0 < 1500) {
+        if (getCascadeDistanceHeight() > start + 0.2) break;   // stage started to rise: string is tight
+        pros::delay(10);
+    }
+    cascadeMotors.brake();                              // hold right there
+    getCascadeHeight();                                 // re-line the rotation sensor up at the bottom
+}
+
 void moveCascade(int power) {
     const double height = getCascadeHeight();
     const std::uint32_t now = pros::millis();
@@ -170,11 +207,17 @@ void moveCascade(int power) {
         wasLowering = false;
         cascadeDownBlocked = false;
         if (power < 0) downRefHeight = -1;
-        cascadeMotors.move(power);
+        if (power == 0) {
+            stopCascade();               // coasts only during setup, otherwise holds
+        } else {
+            endCascadeSetup();           // the lift is being used: hold from now on
+            cascadeMotors.move(power);
+        }
         return;
     }
 
     // lowering
+    endCascadeSetup();
     if (!wasLowering || downRefHeight < 0 || height < downRefHeight - 0.25) {
         downRefHeight = height;      // just started lowering, or the stage came down: OK so far
         downRefTime = now;
@@ -184,7 +227,7 @@ void moveCascade(int power) {
     const bool notComingDown = now - downRefTime > static_cast<std::uint32_t>(CASCADE_DOWN_STOP_MS);
     cascadeDownBlocked = atBottom || notComingDown;
     if (cascadeDownBlocked) {
-        cascadeMotors.brake();
+        stopCascade();
         return;
     }
     cascadeMotors.move(power);

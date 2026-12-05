@@ -121,6 +121,20 @@ constexpr double CASCADE_BOTTOM_EXTRA_INCHES = 2.0;
 // CASCADE_BOTTOM_EXTRA_INCHES past the bottom (stage stuck, don't unravel the string).
 bool cascadeAtBottom(double height);
 void moveCascade(int power);
+
+// ---- Lift at rest ----
+// Setup mode: from program start the lift COASTS so you can push the stage down by hand (size
+// limit). The first time the lift is used (auton start, any liftTo, R1/R2/UP in driver) it
+// switches to HOLD for good, like before.
+// stopCascade(): stop the lift (coast in setup mode, otherwise hold where it is).
+extern bool cascadeSetupMode;
+void endCascadeSetup();
+void stopCascade();
+// Start of an auton: wind the winch in gently until the distance sensor sees the stage just
+// start to rise (string tight), then hold. Makes the first lift reach the right height every
+// time, even if the stage was pushed down by hand. Skipped if the lift isn't at the bottom.
+constexpr int CASCADE_SLACK_POWER = 50;   // 0-127, winding speed for the slack take-up
+void takeUpCascadeSlack();
 void addLiftHistoryLine(const char* text);   // put any text line at the top of the history
 void clearLiftHistory();
 extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)
