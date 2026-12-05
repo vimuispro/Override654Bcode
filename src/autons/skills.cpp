@@ -114,7 +114,7 @@ openClaw();
 
 
 //matchload 6th pin+cup right
-
+/*
 liftTo(0, 3000, false);
 chassis->moveToPoint(-47, -58, 1000, {.forwards = false}, false);
 chassis->turnToHeading(0, 1000, {.minSpeed = 20, .earlyExitRange = 2}, false);  // finish the turn BEFORE the reset
@@ -133,7 +133,7 @@ chassis->moveToPoint(-25, -45, 2000, {.maxSpeed = 70, .minSpeed = 30}, false);
 pushFor(50, 50, 100);
 liftTo(27.1);
 openClaw();
-
+*/
 
 //do 7th if theres enough time
 //scofre 7th
