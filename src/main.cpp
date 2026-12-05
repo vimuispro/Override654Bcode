@@ -89,7 +89,7 @@ void  autonomous() {
             break;
 
         default:
-            autons.skills2Auton(); // fallback
+            autons.skillsAuton(); // fallback
             break;
     }
     uiRecordPathStop();
