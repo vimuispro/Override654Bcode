@@ -214,6 +214,27 @@ void Autons::openClaw(int waitMs) {
     if (waitMs > 0) pros::delay(waitMs);  // let it actually release before driving away
 }
 
+void Autons::openClawPartial(int openMs) {
+    clawMutex.take();
+    claw_motor.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);   // when stopped: no holding current
+    claw_motor.move(CLAW_OPEN_POWER);
+    clawState = 4;                                          // partial open (the claw task stops it)
+    clawStatus = "opening part way";
+    clawMoveStartTime = pros::millis();
+    clawPartialOpenMs = openMs;
+    clawMutex.give();
+    if (openMs > 0) pros::delay(openMs);
+    // stop it here too, so it works even before the claw task has been started
+    clawMutex.take();
+    if (clawState == 4) {
+        claw_motor.move(0);
+        claw_motor.brake();
+        clawState = 0;
+        clawStatus = "part open";
+    }
+    clawMutex.give();
+}
+
 void Autons::closeClaw(int waitMs) {
     startClosingClaw();
     if (waitMs > 0) pros::delay(waitMs);  // let it actually grip before lifting / driving
@@ -260,6 +281,12 @@ void Autons::startClosingClaw() {
 
 void Autons::updateClaw() {
     clawMutex.take();
+    if (clawState == 4 && pros::millis() - clawMoveStartTime >= static_cast<std::uint32_t>(clawPartialOpenMs)) {
+        claw_motor.move(0);                 // stop part way, no holding power (BRAKE mode)
+        claw_motor.brake();
+        clawState = 0;
+        clawStatus = "part open";
+    }
     if (clawState == 1 || clawState == 3) {
         const std::uint32_t now = pros::millis();
         const double rpm = claw_motor.get_actual_velocity();
