@@ -110,7 +110,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
                         recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
-                        cascadeMotors.brake();   // hold mode keeps it at this height
+                        stopCascade();   // holds it at this height (coasts if it's at the bottom)
                         liftActive = false;
                     } else {
                         double speed = liftMaxSpeed;   // going up: full power the whole way
