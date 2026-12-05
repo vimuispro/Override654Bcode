@@ -184,19 +184,35 @@ void stopCascade() {
     if (!cascadeSetupMode) cascadeMotors.brake();
 }
 
-void takeUpCascadeSlack() {
-    endCascadeSetup();                                  // from now on the lift holds
-    if (!cascadeAtBottom(getCascadeHeight())) return;   // lift is up: nothing to take up
-    const double start = getCascadeDistanceHeight();
-    setCascadeBrakeMode(true);
-    cascadeMotors.move(-CASCADE_SLACK_POWER);           // negative = up
-    const std::uint32_t t0 = pros::millis();
-    while (pros::millis() - t0 < 1500) {
-        if (getCascadeDistanceHeight() > start + 0.2) break;   // stage started to rise: string is tight
-        pros::delay(10);
-    }
-    cascadeMotors.brake();                              // hold right there
-    getCascadeHeight();                                 // re-line the rotation sensor up at the bottom
+static double setupStartDeg = 0;
+static bool   setupStartValid = false;
+static bool   pushdownDone = false;
+
+void recordCascadeSetupStart() {
+    const std::int32_t centiDeg = cascadeEnc.get_position();
+    setupStartValid = centiDeg != PROS_ERR;
+    if (setupStartValid) setupStartDeg = centiDeg / 100.0;
+}
+
+double cascadePushdownInches() {
+    if (!setupStartValid || CASCADE_INCHES_PER_DEG == 0) return 0;
+    const std::int32_t centiDeg = cascadeEnc.get_position();
+    if (centiDeg == PROS_ERR) return 0;
+    // height = CASCADE_INCHES_PER_DEG * degrees, so pushing down lowers that; flip it to inches pushed
+    double inches = -CASCADE_INCHES_PER_DEG * (centiDeg / 100.0 - setupStartDeg);
+    if (inches < 0) inches = 0;
+    if (inches > CASCADE_PUSHDOWN_MAX_INCHES) inches = CASCADE_PUSHDOWN_MAX_INCHES;
+    return inches;
+}
+
+double takeCascadePushdown() {
+    if (pushdownDone) return 0;
+    pushdownDone = true;
+    return cascadePushdownInches();
+}
+
+void cancelCascadePushdown() {
+    pushdownDone = true;
 }
 
 void moveCascade(int power) {

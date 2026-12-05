@@ -271,7 +271,11 @@ static void updateHome() {
                       cascadeSensorsAgree ? "" : "  DISAGREE");
     }
     setText(cascadeLabel, t);
-    std::snprintf(t, sizeof(t), "Lift: %s  bad reads %d", liftStopReason, cascadeBadReads);
+    if (cascadeSetupMode) {
+        std::snprintf(t, sizeof(t), "SETUP: pushed down %.1f in (added to 1st lift)", cascadePushdownInches());
+    } else {
+        std::snprintf(t, sizeof(t), "Lift: %s  bad reads %d", liftStopReason, cascadeBadReads);
+    }
     setText(liftLabel, t);
 }
 

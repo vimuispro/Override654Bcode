@@ -130,11 +130,17 @@ void moveCascade(int power);
 extern bool cascadeSetupMode;
 void endCascadeSetup();
 void stopCascade();
-// Start of an auton: wind the winch in gently until the distance sensor sees the stage just
-// start to rise (string tight), then hold. Makes the first lift reach the right height every
-// time, even if the stage was pushed down by hand. Skipped if the lift isn't at the bottom.
-constexpr int CASCADE_SLACK_POWER = 50;   // 0-127, winding speed for the slack take-up
-void takeUpCascadeSlack();
+
+// ---- Push-down compensation ----
+// At program start the winch's rotation sensor position is remembered. However far you push
+// the stage down during setup (measured by the ROTATION sensor, in inches) is added ONCE to the
+// first liftTo() that lifts. Not again until the program restarts. Using the lift by hand
+// first (R1 / R2 / UP in driver control) cancels it.
+constexpr double CASCADE_PUSHDOWN_MAX_INCHES = 8.0;   // never add more than this
+void recordCascadeSetupStart();      // call once at program start (initialize)
+double cascadePushdownInches();      // how far it's pushed down right now (rotation sensor)
+double takeCascadePushdown();        // the push-down to add, ONCE (0 afterwards)
+void cancelCascadePushdown();        // manual lift use: don't add it
 void addLiftHistoryLine(const char* text);   // put any text line at the top of the history
 void clearLiftHistory();
 extern bool liftHistoryPaused;               // true = recordLiftMove() adds nothing (lift test)

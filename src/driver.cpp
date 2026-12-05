@@ -102,6 +102,11 @@ void DriverControl::update() {
 
 
     cascadeVal = getCascadeHeight();
+    // moving the lift by hand: don't add the setup push-down to a later liftTo()
+    if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
+        controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
+        cancelCascadePushdown();
+    }
 
     if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
         cascadeMacroRunning = false;
