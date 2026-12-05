@@ -2,6 +2,8 @@
 
 //-----------------------------------------------------------PID TEST AUTON-----------------------------------------
 void Autons::testAuton() {
+  toggle(2);
+  liftTo(6, 2000, false);
       //angular test
     
     //chassis->turnToHeading(90, 1500);
@@ -41,8 +43,6 @@ void Autons::testAuton() {
     chassis->moveToPoint(0, 0, 2000,{.maxSpeed = 127});
     chassis->waitUntilDone(); 
     */
-    chassis->setPose(-59, -62, 0);   // where you put the robot
-   distanceReset();
 }
 //-----------------------------------------------------------PID TEST AUTON-----------------------------------------
 
