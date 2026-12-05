@@ -110,7 +110,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
                         recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
-                        stopCascade();   // holds it at this height (coasts if it's at the bottom)
+                        stopCascade();   // holds it at this height
                         liftActive = false;
                     } else {
                         double speed = liftMaxSpeed;   // going up: full power the whole way
@@ -142,6 +142,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
         });
     }
 
+    endCascadeSetup();  // the lift is being used: hold from now on
     liftMutex.take();   // set up the whole move before the lift task looks at it
     if (liftActive) {
         // the previous move hadn't finished yet: this one replaces it

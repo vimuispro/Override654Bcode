@@ -123,8 +123,12 @@ bool cascadeAtBottom(double height);
 void moveCascade(int power);
 
 // ---- Lift at rest ----
-// stopCascade(): stop the lift. At the bottom it COASTS (you can push the stage down by hand,
-// e.g. to fit the size limit before a match); anywhere higher it HOLDS (so it doesn't drop).
+// Setup mode: from program start the lift COASTS so you can push the stage down by hand (size
+// limit). The first time the lift is used (auton start, any liftTo, R1/R2/UP in driver) it
+// switches to HOLD for good, like before.
+// stopCascade(): stop the lift (coast in setup mode, otherwise hold where it is).
+extern bool cascadeSetupMode;
+void endCascadeSetup();
 void stopCascade();
 // Start of an auton: wind the winch in gently until the distance sensor sees the stage just
 // start to rise (string tight), then hold. Makes the first lift reach the right height every

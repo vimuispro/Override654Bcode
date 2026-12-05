@@ -21,7 +21,7 @@ Bottom‑right corner = (479, 239)
 void initialize() {
     pros::lcd::initialize();   // optional, for PROS text
     colorSensor.set_led_pwm(100);
-    // lift starts relaxed so you can push it down by hand; it holds once it's lifted
+    // lift starts relaxed so you can push it down by hand (setup); it holds once it's used
     cascadeMotors.set_brake_mode_all(pros::MotorBrake::coast);
     uiShowCalibration();       // "MBOTPE" calibrating screen while the IMU calibrates
     const std::uint32_t calStart = pros::millis();

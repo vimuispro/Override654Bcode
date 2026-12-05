@@ -171,14 +171,21 @@ static void setCascadeBrakeMode(bool hold) {
     }
 }
 
+bool cascadeSetupMode = true;
+
+void endCascadeSetup() {
+    cascadeSetupMode = false;
+    setCascadeBrakeMode(true);
+}
+
 void stopCascade() {
-    const bool atBottom = cascadeAtBottom(getCascadeHeight());
-    setCascadeBrakeMode(!atBottom);
+    setCascadeBrakeMode(!cascadeSetupMode);   // coast only while setting up
     cascadeMotors.move(0);
-    if (!atBottom) cascadeMotors.brake();
+    if (!cascadeSetupMode) cascadeMotors.brake();
 }
 
 void takeUpCascadeSlack() {
+    endCascadeSetup();                                  // from now on the lift holds
     if (!cascadeAtBottom(getCascadeHeight())) return;   // lift is up: nothing to take up
     const double start = getCascadeDistanceHeight();
     setCascadeBrakeMode(true);
@@ -200,12 +207,17 @@ void moveCascade(int power) {
         wasLowering = false;
         cascadeDownBlocked = false;
         if (power < 0) downRefHeight = -1;
-        if (power == 0) stopCascade();   // coast at the bottom, hold when up
-        else cascadeMotors.move(power);
+        if (power == 0) {
+            stopCascade();               // coasts only during setup, otherwise holds
+        } else {
+            endCascadeSetup();           // the lift is being used: hold from now on
+            cascadeMotors.move(power);
+        }
         return;
     }
 
     // lowering
+    endCascadeSetup();
     if (!wasLowering || downRefHeight < 0 || height < downRefHeight - 0.25) {
         downRefHeight = height;      // just started lowering, or the stage came down: OK so far
         downRefTime = now;
