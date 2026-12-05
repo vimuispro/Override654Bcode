@@ -137,6 +137,10 @@ void stopCascade();
 // first liftTo() that lifts. Not again until the program restarts. Using the lift by hand
 // first (R1 / R2 / UP in driver control) cancels it.
 constexpr double CASCADE_PUSHDOWN_MAX_INCHES = 8.0;   // never add more than this
+// Only add it if the DISTANCE sensor shows the stage at its normal bottom when that first lift
+// starts (otherwise nothing is added, and it won't be added later either).
+constexpr double CASCADE_PUSHDOWN_DIST_MIN = 1.9;
+constexpr double CASCADE_PUSHDOWN_DIST_MAX = 2.1;
 void recordCascadeSetupStart();      // call once at program start (initialize)
 double cascadePushdownInches();      // how far it's pushed down right now (rotation sensor)
 double takeCascadePushdown();        // the push-down to add, ONCE (0 afterwards)
