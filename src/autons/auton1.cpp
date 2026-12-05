@@ -12,10 +12,10 @@ toggle(2);
 chassis->moveToPoint(-8.6, -47, 1000, {.maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, true);
 chassis->moveToPoint(-18.193, -48, 1000, {.maxSpeed = 100, .minSpeed = 50}, false);
 
-pushFor(100, 100, 200);  // square up on the goal
+pushFor(100, 100, 100);  // square up on the goal
 
 liftTo(0);
-openClawPartial();  // a1: open only part way, no holding
+openClaw(300);  // a1: open only part way, no holding
 
 distanceReset();  // fix X and/or Y from the distance sensors, if possible
 chassis->moveToPoint(0, -47, 1000, {.forwards = false, .maxSpeed = 100}, false);
