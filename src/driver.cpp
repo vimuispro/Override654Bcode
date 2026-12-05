@@ -197,7 +197,7 @@ void DriverControl::update() {
         teamColorFound = true;
     }
 
-    toggle_motor.move(teamColorSearchActive ? (teamColorFound ? -127 : 127) : 0);
+    toggle_motor.move(teamColorSearchActive && !teamColorFound ? 127 : 0);
 
 }
 

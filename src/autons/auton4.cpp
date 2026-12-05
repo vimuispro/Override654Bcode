@@ -17,9 +17,8 @@ void Autons::auton4(){
 
     pushFor(80, 80, 500);  // square up on the goal
 
-    liftTo(0);
+    liftTo(2.1);
     openClaw(100);
-
     chassis->setPose(-47, -18.6, chassis->getPose().theta);
     
     chassis->moveToPoint(-47, -5, 900, { .forwards = false, .maxSpeed = 100, .minSpeed = 80}, true);
@@ -29,7 +28,7 @@ void Autons::auton4(){
     chassis->moveToPoint(-28.478, -20.31, 1000, {.minSpeed = 50, .earlyExitRange = 20}, true);
     chassis->moveToPoint(-27, -21, 1000, {.maxSpeed = 60}, false);
 
-    closeClaw(0);
+    closeClaw();
     chassis->moveToPoint(-25, -25, 1000, {.maxSpeed = 127, .minSpeed = 80, .earlyExitRange = 1}, true);
     //chassis->turnToHeading(270, 1000, { .earlyExitRange = 2}, true); 
     liftTo(11.2);
@@ -39,29 +38,27 @@ void Autons::auton4(){
     // swing into the goal while the lift comes down. Before, the swing ran for however long
     // the lift took and was never stopped. TUNE the 300ms on the robot.
     liftTo(7.9, 2000, false);
-    pushFor(10, 120, 300);
+    pushFor(10, 120, 100);
     waitUntilLiftDone();
     openClaw(0);
 
     chassis->setPose(-41, -23, chassis->getPose().theta);
-    liftTo(0);
+    liftTo(0,2000,false);
     chassis->moveToPoint(-23, -23, 1000, { .forwards = false}, false);
     liftTo(6.3, 2000, false);
     openClaw();
-    chassis->turnToHeading(0, 1000, {.earlyExitRange = 2}, true);
+    chassis->turnToHeading(0, 500, {.earlyExitRange = 2}, true);
     chassis->moveToPoint(-23, -3, 1000, {.maxSpeed = 80}, false);
-    waitUntilLiftDone();
     closeClaw();
 
     liftTo(10, 2000, false);
     closeClaw();
     chassis->moveToPoint(-23, -25, 2000, {.forwards = false, .maxSpeed = 100, .minSpeed = 80, .earlyExitRange = 5}, false);
-    chassis->turnToPoint(-23, -47, 1000, {.maxSpeed = 90, .earlyExitRange = 2}, false);
+    chassis->turnToPoint(-23, -47, 1000, {.maxSpeed = 90, .earlyExitRange = 2}, true);
     chassis->moveToPoint(-23, -47, 1000, { .maxSpeed = 50}, false);
 
     closeClaw();
-    liftTo(0, 2000, false);
-    pushFor(100, 100, 200);
+    liftTo(0);
     waitUntilLiftDone();
     openClaw();
     

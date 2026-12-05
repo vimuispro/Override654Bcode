@@ -142,9 +142,10 @@ openClaw();
 pushFor(-50, -50, 400);
 liftTo(0);
 chassis->moveToPoint(-20, -35, 1000, {.forwards = false}, false);
-chassis->moveToPoint(-13, -36, 1000, {.forwards = false}, false);
+chassis->moveToPoint(-28, -36, 1000, {.forwards = false}, false);
 chassis->moveToPoint(7, -80, 2000, {.forwards = false}, false);
 toggle(2);
+
 pros::delay(200);
 distanceReset(false, true);
 liftTo(6.2, 2000, false);
