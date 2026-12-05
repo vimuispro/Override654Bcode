@@ -208,6 +208,14 @@ double cascadePushdownInches() {
 double takeCascadePushdown() {
     if (pushdownDone) return 0;
     pushdownDone = true;
+    // only if the distance sensor sees the stage at its normal bottom
+    const double dist = getCascadeDistanceHeight();
+    if (dist < CASCADE_PUSHDOWN_DIST_MIN || dist > CASCADE_PUSHDOWN_DIST_MAX) {
+        char line[48];
+        std::snprintf(line, sizeof(line), "push-down skipped: dist %.2f in", dist);
+        addLiftHistoryLine(line);
+        return 0;
+    }
     return cascadePushdownInches();
 }
 
