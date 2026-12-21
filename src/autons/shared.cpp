@@ -380,7 +380,7 @@ void Autons::rightSideOpening() {
     chassis->moveToPoint(-20, -24, 1500, {.forwards = false, .maxSpeed = 100}, true); 
     liftTo(0, 2000, false); // timeout was 5000
     chassis->moveToPoint(-35, -35, 1000, {.maxSpeed = 100, .minSpeed = 50, .earlyExitRange = 5}, true);
-    chassis->moveToPoint(-43.5, -43.5, 2000, {.maxSpeed = 50}, false);
+    chassis->moveToPoint(-43.7, -43.7, 2000, {.maxSpeed = 50}, false);
  
     closeClaw();
 
@@ -390,7 +390,7 @@ void Autons::rightSideOpening() {
     waitUntilLiftDone();
     chassis->moveToPoint(-47.183, -23, 1000, {.maxSpeed = 60, .minSpeed = 50}, false);
     liftTo(13.7, 2000, false);
-    pushFor(50, 50, 300);
+    pushFor(50, 50, 100);
     waitUntilLiftDone();
     openClaw(0);
     pushFor(-127, -127, 100);
