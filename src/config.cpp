@@ -13,7 +13,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup leftMotors({-8, -9, -10}, pros::MotorGearset::blue);
 pros::MotorGroup rightMotors({1, 2, 3}, pros::MotorGearset::blue);
 pros::Distance left_distance(9);
-pros::Distance back_distance(18);
+pros::Distance back_distance(0);
 pros::Distance cascadeDistance(17);
 pros::Rotation cascadeEnc(3);   // cascade winch rotation sensor
 // sensors
@@ -152,16 +152,6 @@ double getCascadeHeight() {
 
 
 
-bool cascadeDownBlocked = false;
-static double        downRefHeight = -1;   // height when we last saw the stage come down
-static std::uint32_t downRefTime   = 0;
-static bool          wasLowering   = false;
-
-bool cascadeAtBottom(double height) {
-    const double bottom = CASCADE_MIN_HEIGHT_INCHES + 0.3;
-    return cascadeDistHeight <= bottom || height <= bottom - CASCADE_BOTTOM_EXTRA_INCHES;
-}
-
 static int cascadeBrakeMode = -1;   // 0 coast, 1 hold (only send to the motors when it changes)
 
 static void setCascadeBrakeMode(bool hold) {
@@ -169,6 +159,7 @@ static void setCascadeBrakeMode(bool hold) {
         cascadeMotors.set_brake_mode_all(hold ? pros::MotorBrake::hold : pros::MotorBrake::coast);
         cascadeBrakeMode = hold ? 1 : 0;
     }
+    toggle_motor.set_brake_mode(pros::MotorBrake::coast);
 }
 
 bool cascadeSetupMode = true;
@@ -181,6 +172,7 @@ void endCascadeSetup() {
 void stopCascade() {
     setCascadeBrakeMode(!cascadeSetupMode);   // coast only while setting up
     cascadeMotors.move(0);
+    toggle_motor.move(0);
     if (!cascadeSetupMode) cascadeMotors.brake();
 }
 
@@ -224,37 +216,15 @@ void cancelCascadePushdown() {
 }
 
 void moveCascade(int power) {
-    const double height = getCascadeHeight();
-    const std::uint32_t now = pros::millis();
-
-    if (power <= 0) {                // going up or stopping: nothing to guard
-        wasLowering = false;
-        cascadeDownBlocked = false;
-        if (power < 0) downRefHeight = -1;
-        if (power == 0) {
-            stopCascade();               // coasts only during setup, otherwise holds
-        } else {
-            endCascadeSetup();           // the lift is being used: hold from now on
-            cascadeMotors.move(power);
-        }
-        return;
-    }
-
-    // lowering
-    endCascadeSetup();
-    if (!wasLowering || downRefHeight < 0 || height < downRefHeight - 0.25) {
-        downRefHeight = height;      // just started lowering, or the stage came down: OK so far
-        downRefTime = now;
-    }
-    wasLowering = true;
-    const bool atBottom = cascadeAtBottom(height);
-    const bool notComingDown = now - downRefTime > static_cast<std::uint32_t>(CASCADE_DOWN_STOP_MS);
-    cascadeDownBlocked = atBottom || notComingDown;
-    if (cascadeDownBlocked) {
+    if (power == 0) {
         stopCascade();
         return;
     }
+
+    endCascadeSetup();
     cascadeMotors.move(power);
+    toggle_motor.set_brake_mode(pros::MotorBrake::coast);
+    toggle_motor.move(power);
 }
 
 // tracking wheels
@@ -266,9 +236,9 @@ lemlib::TrackingWheel vertical(
 );
 
 // extra motors
-pros::Motor toggle_motor(-16, pros::MotorGearset::blue);
-pros::MotorGroup cascadeMotors({-14, 21, -13}, pros::MotorGearset::blue);
-pros::Motor claw_motor(8, pros::MotorGearset::blue); 
+pros::Motor toggle_motor(-5, pros::MotorGearset::blue);
+pros::MotorGroup cascadeMotors({7, -4}, pros::MotorGearset::blue);
+pros::Motor claw_motor(18, pros::MotorGearset::blue);
 const char* clawStatus = "-";
 
 // pistons

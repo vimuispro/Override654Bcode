@@ -16,8 +16,6 @@ extern pros::Optical colorSensor;
 // Does the color sensor see red / blue right now? (close enough and clearly that color)
 bool colorSensorSeesRed();
 bool colorSensorSeesBlue();
-constexpr int TOGGLE_COLOR_SPEED = 70;   // 0-127: toggle speed when looking for a color.
-                                         // TUNE: lower if it stops past the color, raise if too slow
 extern double cascadeVal;
 extern bool isBlueTeam;
 extern pros::Distance left_distance;
@@ -104,22 +102,7 @@ constexpr int LIFT_HISTORY_SIZE = 6;
 extern char liftHistory[LIFT_HISTORY_SIZE][48];
 void recordLiftMove(double target, double endHeight, const char* reason, int badReads);
 
-// ---- Lowering guard (distance sensor only): keeps the winch from unravelling the string ----
-// Use moveCascade() instead of cascadeMotors.move(). Positive = down, negative = up.
-// It refuses to lower when:
-//   - the sensor says the lift is at the bottom (<= CASCADE_MIN_HEIGHT_INCHES + 0.3), or
-//   - it's lowering but the stage hasn't come down 0.25" in CASCADE_DOWN_STOP_MS (stuck, or a
-//     bottom that reads a bit higher than the min).
-// Going up always works.
-constexpr int CASCADE_DOWN_STOP_MS = 250;   // TUNE: raise if it stops while still coming down slowly
-extern bool cascadeDownBlocked;             // true while moveCascade() is refusing to lower
-// How far below the bottom the ROTATION SENSOR height may read before lowering is stopped
-// anyway. Normally lowering stops when the DISTANCE sensor sees the stage at the bottom (so
-// rotation-sensor drift can't stop it early); this only matters if the stage is stuck.
-constexpr double CASCADE_BOTTOM_EXTRA_INCHES = 2.0;
-// Stage at the bottom: the distance sensor sees it there, or the rotation sensor height is
-// CASCADE_BOTTOM_EXTRA_INCHES past the bottom (stage stuck, don't unravel the string).
-bool cascadeAtBottom(double height);
+// Cascade motor command helper. Positive = down, negative = up.
 void moveCascade(int power);
 
 // ---- Lift at rest ----

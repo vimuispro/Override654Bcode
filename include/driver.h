@@ -13,7 +13,4 @@ public:
 private:
     pros::Controller* controller;
     lemlib::Chassis* chassis;
-    bool cascadeLimiterEnabled = false;
-    bool teamColorSearchActive = false;
-    bool teamColorFound = false;
 };

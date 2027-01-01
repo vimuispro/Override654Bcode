@@ -115,9 +115,7 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                     const bool goingUp = liftGoingUp;
                     const bool targetReached = goingUp
                         ? height >= liftTarget - LIFT_UP_TOLERANCE - LIFT_UP_EARLY_STOP
-                        : (liftTarget <= CASCADE_MIN_HEIGHT_INCHES
-                               ? cascadeAtBottom(height)                 // bottom: distance sensor must see it there
-                               : height <= liftTarget + LIFT_TOLERANCE);
+                        : height <= liftTarget + LIFT_TOLERANCE;
                     if (targetReached || stalled || pros::millis() > liftEndTime) {
                         liftStopReason = targetReached ? "reached" : (stalled ? "stalled" : "timeout");
                         recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
@@ -139,12 +137,6 @@ void Autons::liftTo(double height, int timeout, bool wait, int maxSpeed) {
                         }
                         // negative motor power raises the lift (same as R1 in driver control)
                         moveCascade(static_cast<int>(goingUp ? -speed : speed));
-                        if (cascadeDownBlocked) {   // at the bottom, or the stage stopped coming down
-                            liftStopReason = cascadeAtBottom(height) ? "reached" : "stalled";
-                            recordLiftMove(liftTarget, height, liftStopReason, cascadeBadReads);
-                            cascadeMotors.brake();
-                            liftActive = false;
-                        }
                     }
                 }
                 liftMutex.give();
@@ -178,6 +170,7 @@ void Autons::stopLift() {
     if (liftActive) {
         liftActive = false;
         cascadeMotors.brake();
+        toggle_motor.move(0);
     }
     liftMutex.give();
 }
@@ -199,27 +192,6 @@ void Autons::toggle(int rotations) {
     toggle_motor.move(0);
 }
 
-bool Autons::toggle(ToggleColor color, int timeoutMs) {
-    const bool wantBlue = color == blue ||
-                          (color == ourColor && isBlueTeam) ||
-                          (color == theirColor && !isBlueTeam);
-    auto seesIt = [wantBlue] { return wantBlue ? colorSensorSeesBlue() : colorSensorSeesRed(); };
-
-    if (seesIt()) return true;                    // already showing that color
-
-    colorSensor.set_integration_time(20);         // new color reading every 20 ms (react fast)
-    toggle_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    toggle_motor.move(TOGGLE_COLOR_SPEED);
-    const std::uint32_t start = pros::millis();
-    bool found = false;
-    while (pros::millis() - start < static_cast<std::uint32_t>(timeoutMs)) {
-        if (seesIt()) { found = true; break; }
-        pros::delay(5);
-    }
-    toggle_motor.brake();                         // stop right there (HOLD)
-    toggle_motor.move(0);
-    return found;
-}
 
 void Autons::openClaw(int waitMs) {
     startOpeningClaw();
@@ -289,6 +261,17 @@ void Autons::startOpeningClaw() {
 
 void Autons::startClosingClaw() {
     startClawMove(-CLAW_CLOSE_POWER);
+}
+
+void Autons::moveClawManually(int power) {
+    clawMutex.take();
+    claw_motor.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+    claw_motor.move(power);
+    if (power == 0) claw_motor.brake();
+    clawState = 0;
+    clawStillSince = 0;
+    clawStatus = power == 0 ? "-" : "manual";
+    clawMutex.give();
 }
 
 void Autons::updateClaw() {

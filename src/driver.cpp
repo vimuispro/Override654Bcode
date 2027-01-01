@@ -4,42 +4,26 @@
 #include "autons.h"
 #include "ui.h"
 #include "main.h"
+#include <cstdint>
 
 extern Autons autons;
-
-namespace {
-bool seesTeamColor() {
-    const std::int32_t proximity = colorSensor.get_proximity();
-    const double hue = colorSensor.get_hue();
-    const double saturation = colorSensor.get_saturation();
-
-    if (proximity < 80 || hue < 0 || saturation < 0.1) {
-        return false;
-    }
-
-    const bool seesBlue = hue >= 170 && hue <= 260;
-    const bool seesRed = hue <= 30 || hue >= 330;
-    return isBlueTeam ? seesBlue : seesRed;
-}
-}
 
 DriverControl::DriverControl(pros::Controller* controller, lemlib::Chassis* chassis)
     : controller(controller), chassis(chassis) {}
 
 void DriverControl::startPeriod() {
-    cascadeLimiterEnabled = false;
     driverControlEnabled = true;
-    teamColorSearchActive = false;
-    teamColorFound = false;
     toggle_motor.move(0);
 }
 
 void DriverControl::update() {
     static bool drivetrainReversed = false; // drive motors are fixed in config.cpp, so no flip needed
     static bool cascadeMacroRunning = false;
-    static bool liftTargetMacroRunning = false;
     static bool clawClosed = true;
     static bool clawLiftState = true; // matches the starting state of clawLift in config.cpp
+    static bool clawL2Active = false;
+    static bool manualClawActive = false;
+    static std::uint32_t clawL2Start = 0;
 
 
     if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
@@ -95,12 +79,6 @@ void DriverControl::update() {
     driverControlEnabled = true;  // turn on
     }
 
-    if (!cascadeLimiterEnabled &&
-        controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
-        cascadeLimiterEnabled = true;  // X turns on the height limits (no re-zeroing)
-    }
-
-
     cascadeVal = getCascadeHeight();
     // moving the lift by hand: don't add the setup push-down to a later liftTo()
     if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
@@ -108,57 +86,36 @@ void DriverControl::update() {
         cancelCascadePushdown();
     }
 
-    if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
-        cascadeMacroRunning = false;
-        autons.liftTo(6);
-        liftTargetMacroRunning = true;
-    }
-
-    if (liftTargetMacroRunning && !autons.liftMoving()) {
-        liftTargetMacroRunning = false;
-    }
-    
     if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
-        if (liftTargetMacroRunning) {
-            autons.stopLift();
-            liftTargetMacroRunning = false;
-        }
         clawClosed = false;
         autons.startOpeningClaw(); // Y macro opens the claw
         chassis->tank(-127,-127, 800); // back up a little
         cascadeMacroRunning = cascadeVal > CASCADE_MIN_HEIGHT_INCHES;
     }
 
-    // R1/R2 cancel the lowering macro so the driver always gets the lift back
-    if (liftTargetMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
-                                   controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
-        autons.stopLift();
-        liftTargetMacroRunning = false;
-    }
-
-    if (cascadeMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
-                                controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
+    const bool downHeld = controller->get_digital(pros::E_CONTROLLER_DIGITAL_DOWN);
+    if (downHeld) {
+        cascadeMacroRunning = false;
+    } else if (cascadeMacroRunning && (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) ||
+                                       controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2))) {
         cascadeMacroRunning = false;
     }
 
-    if (!liftTargetMacroRunning) {
-        if (cascadeMacroRunning) {
-            if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
-                moveCascade(127);
-                if (cascadeDownBlocked) cascadeMacroRunning = false;   // at the bottom / not coming down
-            } else {
-                cascadeMacroRunning = false;
-                moveCascade(0);
-            }
-        } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2) &&
-            (!cascadeLimiterEnabled || cascadeVal > CASCADE_MIN_HEIGHT_INCHES)) {
+    if (downHeld) {
+        moveCascade(0);
+    } else if (cascadeMacroRunning) {
+        if (cascadeVal > CASCADE_MIN_HEIGHT_INCHES) {
             moveCascade(127);
-        } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1) &&
-            (!cascadeLimiterEnabled || cascadeVal < CASCADE_MAX_HEIGHT_INCHES)) {
-            moveCascade(-127);
         } else {
+            cascadeMacroRunning = false;
             moveCascade(0);
         }
+    } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
+        moveCascade(127);
+    } else if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
+        moveCascade(-127);
+    } else {
+        moveCascade(0);
     }
   
 
@@ -173,36 +130,34 @@ void DriverControl::update() {
            
                 pros::delay(50);
             
-            cascadeMotors.move(0);
+            moveCascade(0);
         } else {
             autons.startOpeningClaw();
         }
     }
-    if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-        clawClosed = !clawClosed;
-        if (clawClosed) {
-            autons.startClosingClaw();
-        } else {
-            autons.startOpeningClaw();
+    if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+        clawL2Active = true;
+        clawL2Start = pros::millis();
+    }
+    if (controller->get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
+        clawClosed = false;
+        autons.moveClawManually(CLAW_OPEN_POWER);
+        manualClawActive = true;
+    } else if (clawL2Active &&
+               pros::millis() - clawL2Start < 1000) {
+        clawClosed = true;
+        autons.moveClawManually(-CLAW_CLOSE_POWER);
+        manualClawActive = true;
+    } else {
+        if (clawL2Active) clawL2Active = false;
+        if (manualClawActive) {
+            autons.moveClawManually(0);
+            manualClawActive = false;
         }
     }
    
-    const bool downHeld = controller->get_digital(pros::E_CONTROLLER_DIGITAL_DOWN);
-    if (controller->get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-        teamColorSearchActive = true;
-        teamColorFound = false;
-    }
-
-    if (!downHeld) {
-        teamColorSearchActive = false;
-        teamColorFound = false;
-    }
-
-    if (teamColorSearchActive && !teamColorFound && seesTeamColor()) {
-        teamColorFound = true;
-    }
-
-    toggle_motor.move(teamColorSearchActive && !teamColorFound ? 127 : 0);
+    toggle_motor.set_brake_mode(pros::MotorBrake::coast);
+    toggle_motor.move(downHeld ? -127 : 0);
 
 }
 
