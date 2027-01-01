@@ -156,8 +156,13 @@ void DriverControl::update() {
         }
     }
    
-    toggle_motor.set_brake_mode(pros::MotorBrake::coast);
-    toggle_motor.move(downHeld ? -127 : 0);
+    // DOWN held: flip the toggle at full speed; the lift code leaves the toggle motor alone
+    // meanwhile. Only act when DOWN changes, so the lift can use the toggle motor otherwise.
+    static bool wasDownHeld = false;
+    if (downHeld != wasDownHeld) {
+        setToggleFlip(downHeld, -127);
+        wasDownHeld = downHeld;
+    }
 
 }
 
