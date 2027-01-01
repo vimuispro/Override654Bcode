@@ -103,7 +103,17 @@ extern char liftHistory[LIFT_HISTORY_SIZE][48];
 void recordLiftMove(double target, double endHeight, const char* reason, int badReads);
 
 // Cascade motor command helper. Positive = down, negative = up.
+// The toggle motor (on a ratchet) follows the lift to help it, EXCEPT while it's flipping
+// the toggle (setToggleFlip), which takes priority.
 void moveCascade(int power);
+
+// ---- Toggle motor: flipping the toggle beats helping the lift ----
+// setToggleFlip(true, power): spin the toggle motor at power to flip the toggle; while on, the
+// lift code leaves the toggle motor alone (before, it kept setting it back to 0 / the lift
+// power every loop, so the toggle never reached full speed). setToggleFlip(false) hands the
+// toggle motor back to the lift.
+extern bool toggleFlipping;
+void setToggleFlip(bool on, int power = 0);
 
 // ---- Lift at rest ----
 // Setup mode: from program start the lift COASTS so you can push the stage down by hand (size

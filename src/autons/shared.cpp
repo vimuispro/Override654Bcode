@@ -170,7 +170,7 @@ void Autons::stopLift() {
     if (liftActive) {
         liftActive = false;
         cascadeMotors.brake();
-        toggle_motor.move(0);
+        if (!toggleFlipping) toggle_motor.move(0);
     }
     liftMutex.give();
 }
@@ -187,9 +187,9 @@ void Autons::waitUntilLiftDone() {
 // Blocks: the drivetrain must NOT move while the toggle motor is flipping the toggle.
 // Start the lift and claw BEFORE calling this so they move during the flip.
 void Autons::toggle(int rotations) {
-    toggle_motor.move(127);
+    setToggleFlip(true, 127);          // the lift code won't touch the toggle motor meanwhile
     pros::delay(200 * rotations);
-    toggle_motor.move(0);
+    setToggleFlip(false);
 }
 
 

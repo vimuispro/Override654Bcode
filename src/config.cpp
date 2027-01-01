@@ -159,7 +159,14 @@ static void setCascadeBrakeMode(bool hold) {
         cascadeMotors.set_brake_mode_all(hold ? pros::MotorBrake::hold : pros::MotorBrake::coast);
         cascadeBrakeMode = hold ? 1 : 0;
     }
+}
+
+bool toggleFlipping = false;
+
+void setToggleFlip(bool on, int power) {
+    toggleFlipping = on;
     toggle_motor.set_brake_mode(pros::MotorBrake::coast);
+    toggle_motor.move(on ? power : 0);
 }
 
 bool cascadeSetupMode = true;
@@ -172,7 +179,7 @@ void endCascadeSetup() {
 void stopCascade() {
     setCascadeBrakeMode(!cascadeSetupMode);   // coast only while setting up
     cascadeMotors.move(0);
-    toggle_motor.move(0);
+    if (!toggleFlipping) toggle_motor.move(0);   // don't stop it while it's flipping the toggle
     if (!cascadeSetupMode) cascadeMotors.brake();
 }
 
@@ -223,8 +230,7 @@ void moveCascade(int power) {
 
     endCascadeSetup();
     cascadeMotors.move(power);
-    toggle_motor.set_brake_mode(pros::MotorBrake::coast);
-    toggle_motor.move(power);
+    if (!toggleFlipping) toggle_motor.move(power);   // help the lift (unless it's flipping the toggle)
 }
 
 // tracking wheels
